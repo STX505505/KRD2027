@@ -1,7 +1,8 @@
 -- =====================================================================
 -- KRD2027 | 06_insert_serving_round_quotas.sql
 -- Seed: 24 sets x 8 pickup slots = 192 rows, total 12,500.
--- Values copied from the iCare table (per-set per-slot capacity).
+-- quota_type, is_provisional and reserved are set explicitly
+-- (real table has no default for quota_type and reserved defaults to NULL).
 -- Safe mode: stops if KRD2027 rows already exist.
 -- =====================================================================
 BEGIN;
@@ -11,15 +12,19 @@ BEGIN
     IF EXISTS (SELECT 1 FROM icare.serving_round_quotas WHERE event_code = 'KRD2027') THEN
         RAISE EXCEPTION 'Stopped: KRD2027 already has rows in icare.serving_round_quotas';
     END IF;
-    IF (SELECT count(*) FROM icare.quotas WHERE event_code = 'KRD2027') <> 34 THEN
-        RAISE EXCEPTION 'Stopped: run 05_insert_quotas.sql first (expected 34 rows)';
+    IF (SELECT count(*) FROM icare.quotas
+        WHERE event_code = 'KRD2027' AND quota_type = 'FOOD_SET') <> 24
+       OR (SELECT count(*) FROM icare.quotas
+           WHERE event_code = 'KRD2027' AND quota_type = 'PICKUP') <> 8 THEN
+        RAISE EXCEPTION 'Stopped: run 05_insert_quotas.sql first (expected 24 sets and 8 pickups)';
     END IF;
 END;
 $guard$;
 
 -- caps order: PICKUP-01 .. PICKUP-08
-INSERT INTO icare.serving_round_quotas (event_code, quota_id, pickup_id, capacity)
-SELECT 'KRD2027', s.id, p.id, x.caps[n.slot_no]
+INSERT INTO icare.serving_round_quotas
+    (event_code, quota_id, quota_type, pickup_id, capacity, is_provisional, reserved)
+SELECT 'KRD2027', s.id, 'FOOD_SET', p.id, x.caps[n.slot_no], FALSE, 0
 FROM (VALUES
     ('A1', ARRAY[48,48,48,48,48,56,101,103]),
     ('A2', ARRAY[73,73,73,73,73,85,151,149]),
@@ -56,8 +61,10 @@ JOIN icare.quotas p
 DO $verify$
 BEGIN
     IF (SELECT count(*) FROM icare.serving_round_quotas WHERE event_code = 'KRD2027') <> 192
-       OR (SELECT sum(capacity) FROM icare.serving_round_quotas WHERE event_code = 'KRD2027') <> 12500 THEN
-        RAISE EXCEPTION 'Verify failed: expected 192 rows and total capacity 12500';
+       OR (SELECT sum(capacity) FROM icare.serving_round_quotas WHERE event_code = 'KRD2027') <> 12500
+       OR EXISTS (SELECT 1 FROM icare.serving_round_quotas
+                  WHERE event_code = 'KRD2027' AND reserved IS DISTINCT FROM 0) THEN
+        RAISE EXCEPTION 'Verify failed: expected 192 rows, total 12500, reserved = 0';
     END IF;
 END;
 $verify$;
