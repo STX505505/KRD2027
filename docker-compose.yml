@@ -17,6 +17,75 @@ services:
       retries: 5
       start_period: 10s
 
+  db-migrate:
+    image: postgres:16-alpine
+    restart: "no"
+    environment:
+      PGHOST: postgres
+      PGDATABASE: ${POSTGRES_DB:-icare}
+      PGUSER: ${POSTGRES_USER:-icare}
+      PGPASSWORD: ${POSTGRES_PASSWORD:-icare}
+    volumes:
+      - ./DatabaseMigration:/migrations:ro
+    depends_on:
+      postgres:
+        condition: service_healthy
+    entrypoint:
+      - /bin/sh
+      - -ec
+      - |
+        table_exists() {
+          [ "$$(psql -v ON_ERROR_STOP=1 -tAc "SELECT to_regclass('$$1') IS NOT NULL")" = "t" ]
+        }
+
+        table_empty() {
+          [ "$$(psql -v ON_ERROR_STOP=1 -tAc "SELECT NOT EXISTS (SELECT 1 FROM $$1 LIMIT 1)")" = "t" ]
+        }
+
+        if ! table_exists "icare.employee"; then
+          echo "Running 01_create_employee.sql..."
+          psql -v ON_ERROR_STOP=1 -f /migrations/01_create_employee.sql
+        else
+          echo "Skipping 01_create_employee.sql (icare.employee already exists)"
+        fi
+
+        if ! table_exists "icare.quotas"; then
+          echo "Running 02_create_quotas.sql..."
+          psql -v ON_ERROR_STOP=1 -f /migrations/02_create_quotas.sql
+        else
+          echo "Skipping 02_create_quotas.sql (icare.quotas already exists)"
+        fi
+
+        if ! table_exists "icare.serving_round_quotas"; then
+          echo "Running 03_create_serving_round_quotas.sql..."
+          psql -v ON_ERROR_STOP=1 -f /migrations/03_create_serving_round_quotas.sql
+        else
+          echo "Skipping 03_create_serving_round_quotas.sql (icare.serving_round_quotas already exists)"
+        fi
+
+        if ! table_exists "icare.reservations"; then
+          echo "Running 04_create_reservations.sql..."
+          psql -v ON_ERROR_STOP=1 -f /migrations/04_create_reservations.sql
+        else
+          echo "Skipping 04_create_reservations.sql (icare.reservations already exists)"
+        fi
+
+        if table_exists "icare.quotas" && table_empty "icare.quotas"; then
+          echo "Running 05_insert_quotas.sql..."
+          psql -v ON_ERROR_STOP=1 -f /migrations/05_insert_quotas.sql
+        else
+          echo "Skipping 05_insert_quotas.sql (icare.quotas already has data)"
+        fi
+
+        if table_exists "icare.serving_round_quotas" && table_empty "icare.serving_round_quotas"; then
+          echo "Running 06_insert_serving_round_quotas.sql..."
+          psql -v ON_ERROR_STOP=1 -f /migrations/06_insert_serving_round_quotas.sql
+        else
+          echo "Skipping 06_insert_serving_round_quotas.sql (icare.serving_round_quotas already has data)"
+        fi
+
+        psql -v ON_ERROR_STOP=1 -f /migrations/07_verify.sql
+
   backend:
     build:
       context: ./Backend
@@ -31,10 +100,12 @@ services:
       ALLOW_SUBCONTRACTOR_LOGIN: "${ALLOW_SUBCONTRACTOR_LOGIN:-1}"
       ICARE_ADMIN_GIDS: "${ICARE_ADMIN_GIDS:-505505,771868,771869}"
     ports:
-      - "${BACKEND_PORT:-8000}:8000"
+      - "${BACKEND_PORT:-28000}:8000"
     depends_on:
       postgres:
         condition: service_healthy
+      db-migrate:
+        condition: service_completed_successfully
     healthcheck:
       test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health', timeout=2)"]
       interval: 10s
@@ -54,7 +125,7 @@ services:
       VITE_RESERVATION_PROXY_TARGET: http://backend:8000
       VITE_SERVING_QUOTA_PROXY_TARGET: http://backend:8000
     ports:
-      - "${FRONTEND_PORT:-8080}:80"
+      - "${FRONTEND_PORT:-28080}:80"
     depends_on:
       backend:
         condition: service_healthy
