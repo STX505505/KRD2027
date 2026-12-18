@@ -78,11 +78,13 @@ export default function MyCouponPage() {
   const rows = couponRows(reg, vendor, t);
 
   const coupons: WalletCoupon[] = states
-    ? COUPON_TYPES.map((type) => ({
-        type,
-        state: states[type.id],
-        qrValue: type.id === 'main' ? qrValue : couponTypeQrPayload(reg, type),
-      }))
+    ? COUPON_TYPES
+        .filter((type) => !states[type.id].hidden)
+        .map((type) => ({
+          type,
+          state: states[type.id],
+          qrValue: type.id === 'main' ? qrValue : couponTypeQrPayload(reg, type),
+        }))
     : [];
 
   /** Saves only the coupon currently on screen; with no argument (leave dialog) saves the meal coupon. */
