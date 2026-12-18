@@ -75,6 +75,30 @@ class ReservationAPITests(unittest.TestCase):
         self.assertNotIn("bus_route", response.json())
         self.assertNotIn("coupon_token", response.json())
 
+    def test_lookup_returns_extra_coupon_statuses(self):
+        redeemed_at = datetime(2026, 12, 18, 8, 15, tzinfo=timezone.utc)
+        self.connection.fetchrow.return_value = {
+            "id": 7, "employee_gid": "alice", "status": "CONFIRMED", "redeemed_at": None,
+            "coupon_token": "private",
+            "snack_status": "R", "snack_redeemed_at": None,
+            "crispy_status": "Y", "crispy_redeemed_at": redeemed_at,
+            "fun_status": None, "fun_redeemed_at": None,
+            "event_code": "EVENT", "employee_snapshot": "{}", "travel_in_mode": "SELF", "travel_out_mode": "SELF",
+            "travel_snapshot": "{}", "version": 1,
+            "created_at": datetime.now(timezone.utc), "updated_at": datetime.now(timezone.utc),
+            **{key: json.dumps({"id": i, "name": key})
+               for i, key in ((1, "restaurant"), (2, "food_set"), (5, "pickup"))},
+        }
+        response = self.client.get(URL, params=LOOKUP, headers=bearer("alice"))
+        self.assertEqual(response.status_code, 200)
+        body = response.json()
+        self.assertEqual(body["snack_status"], "R")
+        self.assertIsNone(body["snack_redeemed_at"])
+        self.assertEqual(body["crispy_status"], "Y")
+        self.assertEqual(body["crispy_redeemed_at"], "2026-12-18T08:15:00Z")
+        self.assertIsNone(body["fun_status"])
+        self.assertIsNone(body["fun_redeemed_at"])
+
     def test_admission_limit_and_database_timeout(self):
         app.state.reservation_in_flight = app.state.reservation_limit
         response = self.client.get(URL, params=LOOKUP, headers=bearer("alice"))
@@ -291,6 +315,11 @@ class ReservationPostgresTests(unittest.IsolatedAsyncioTestCase):
         await self.admin.execute(
             Path(__file__).resolve().parents[1]
             .joinpath("migrations", "009_reservation_photo_consent.sql")
+            .read_text(encoding="utf-8")
+        )
+        await self.admin.execute(
+            Path(__file__).resolve().parents[1]
+            .joinpath("migrations", "011_reservation_extra_coupons.sql")
             .read_text(encoding="utf-8")
         )
         await self.admin.execute("""

@@ -35,12 +35,20 @@ export function CouponWallet({ coupons, gid, reference, logo, saving, onSave }: 
   const startX = useRef<number | null>(null);
   const stageRef = useRef<HTMLDivElement>(null);
 
+  const safeSel = Math.min(sel, Math.max(0, coupons.length - 1));
+
+  useEffect(() => {
+    if (sel !== safeSel) setSel(safeSel);
+  }, [sel, safeSel]);
+
   // Brighten the page briefly when opened or switched, to make scanning easier.
   useEffect(() => {
     setBright(true);
     const id = window.setTimeout(() => setBright(false), 900);
     return () => window.clearTimeout(id);
-  }, [sel]);
+  }, [safeSel]);
+
+  if (coupons.length === 0) return null;
 
   const go = (i: number) => setSel(Math.max(0, Math.min(coupons.length - 1, i)));
   const name = (c: CouponType) => (language === 'en' ? c.nameEn : c.nameTh);
@@ -57,17 +65,17 @@ export function CouponWallet({ coupons, gid, reference, logo, saving, onSave }: 
   function onPointerEnd() {
     if (startX.current === null) return;
     const width = stageRef.current?.clientWidth ?? 0;
-    if (dx < -width * 0.2) go(sel + 1);
-    else if (dx > width * 0.2) go(sel - 1);
+    if (dx < -width * 0.2) go(safeSel + 1);
+    else if (dx > width * 0.2) go(safeSel - 1);
     startX.current = null;
     setDx(0);
   }
   function onKeyDown(e: KeyboardEvent) {
-    if (e.key === 'ArrowRight') go(sel + 1);
-    else if (e.key === 'ArrowLeft') go(sel - 1);
+    if (e.key === 'ArrowRight') go(safeSel + 1);
+    else if (e.key === 'ArrowLeft') go(safeSel - 1);
   }
 
-  const current = coupons[sel];
+  const current = coupons[safeSel];
   const currentStatus = current.state.used ? 'used' : current.state.locked ? 'soon' : 'ready';
   const accent = (c: CouponType): CSSProperties => ({ ['--a' as string]: c.colorA, ['--b' as string]: c.colorB });
 
@@ -82,10 +90,10 @@ export function CouponWallet({ coupons, gid, reference, logo, saving, onSave }: 
               type="button"
               role="tab"
               id={`wallet-tab-${c.type.id}`}
-              aria-selected={i === sel}
+              aria-selected={i === safeSel}
               aria-controls={`wallet-slide-${c.type.id}`}
-              tabIndex={i === sel ? 0 : -1}
-              className={`wallet__chip${i === sel ? ' is-sel' : ''}${status === 'used' ? ' is-used' : ''}${status === 'soon' ? ' is-off' : ''}`}
+              tabIndex={i === safeSel ? 0 : -1}
+              className={`wallet__chip${i === safeSel ? ' is-sel' : ''}${status === 'used' ? ' is-used' : ''}${status === 'soon' ? ' is-off' : ''}`}
               style={accent(c.type)}
               onClick={() => go(i)}
             >
@@ -109,7 +117,7 @@ export function CouponWallet({ coupons, gid, reference, logo, saving, onSave }: 
       >
         <div
           className={`wallet__track${startX.current !== null ? ' is-dragging' : ''}`}
-          style={{ transform: `translateX(calc(${-sel * 100}% + ${dx}px))` }}
+          style={{ transform: `translateX(calc(${-safeSel * 100}% + ${dx}px))` }}
         >
           {coupons.map((c, i) => {
             const { used, locked, usedAt } = c.state;
@@ -119,7 +127,7 @@ export function CouponWallet({ coupons, gid, reference, logo, saving, onSave }: 
                 id={`wallet-slide-${c.type.id}`}
                 role="tabpanel"
                 aria-labelledby={`wallet-tab-${c.type.id}`}
-                aria-hidden={i !== sel}
+                aria-hidden={i !== safeSel}
                 className={`wallet__slide${used ? ' is-used' : ''}${locked ? ' is-locked' : ''}`}
                 style={accent(c.type)}
               >
@@ -156,9 +164,11 @@ export function CouponWallet({ coupons, gid, reference, logo, saving, onSave }: 
         </div>
       </div>
 
-      <div className="wallet__pager" aria-hidden="true">
-        {coupons.map((c, i) => <i key={c.type.id} className={i === sel ? 'is-on' : ''} />)}
-      </div>
+      {coupons.length > 1 && (
+        <div className="wallet__pager" aria-hidden="true">
+          {coupons.map((c, i) => <i key={c.type.id} className={i === safeSel ? 'is-on' : ''} />)}
+        </div>
+      )}
 
       <PrimaryButton
         className="btn btn--primary wallet__save"

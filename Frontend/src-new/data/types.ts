@@ -38,9 +38,16 @@ export type TravelMode = 'not_traveling' | 'car' | 'motorbike' | 'friend' | 'bus
 export type RegistrationStatus = 'not_registered' | 'registered' | 'declined';
 export type CouponAvailabilityStatus = 'not_open' | 'ready' | 'used';
 export interface CouponStatuses {
+  main?: CouponAvailabilityStatus;
   fill?: CouponAvailabilityStatus;
   crisp?: CouponAvailabilityStatus;
   game?: CouponAvailabilityStatus;
+}
+export interface CouponRedeemedAt {
+  main?: string;
+  fill?: string;
+  crisp?: string;
+  game?: string;
 }
 
 export interface BusStop {
@@ -142,6 +149,8 @@ export interface Registration {
   accessToken?: string;
   /** Snack and activity coupon states returned by the reservation API. */
   couponStatuses?: CouponStatuses;
+  /** ISO timestamps for redeemed coupons returned by the reservation API. */
+  couponRedeemedAt?: CouponRedeemedAt;
   /** Internal group-specific pickup slot code; pickupId stores the API quota ID. */
   pickupRoundId?: string;
   /** Availability returned for the selected restaurant and pickup round. */
@@ -152,7 +161,7 @@ export interface LoginResult {
   employee: Employee;
   employeeSnapshot?: Record<string, string | undefined>;
   registrationStatus: RegistrationStatus;
-  registration?: Pick<Registration, 'reservationId' | 'travel' | 'routeId' | 'stopId' | 'inboundId' | 'outboundId' | 'vendorId' | 'vendorNameSnapshot' | 'vendorSetNameSnapshot' | 'foodSetId' | 'foodSetNameSnapshot' | 'mainNameSnapshot' | 'sideNameSnapshot' | 'dessertNameSnapshot' | 'pickupId' | 'pickupNameSnapshot' | 'pickupRoundId' | 'photoConsent' | 'couponStatuses' | 'qrToken' | 'confirmedAt'>;
+  registration?: Pick<Registration, 'reservationId' | 'travel' | 'routeId' | 'stopId' | 'inboundId' | 'outboundId' | 'vendorId' | 'vendorNameSnapshot' | 'vendorSetNameSnapshot' | 'foodSetId' | 'foodSetNameSnapshot' | 'mainNameSnapshot' | 'sideNameSnapshot' | 'dessertNameSnapshot' | 'pickupId' | 'pickupNameSnapshot' | 'pickupRoundId' | 'photoConsent' | 'couponStatuses' | 'couponRedeemedAt' | 'qrToken' | 'confirmedAt'>;
   quotaSnapshot?: unknown;
   accessToken?: string;
 }

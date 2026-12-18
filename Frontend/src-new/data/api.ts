@@ -1,7 +1,7 @@
 // Live employee registration, quota, and reservation APIs. Requests are sent
 // through the Vite proxy to the Seagate API. Menu seeds are labels only;
 // availability and registration status come from API responses.
-import type { CouponAvailabilityStatus, CouponStatuses, Employee, FoodSet, LoginResult, Registration, Vendor, BusRound } from './types';
+import type { CouponAvailabilityStatus, CouponRedeemedAt, CouponStatuses, Employee, FoodSet, LoginResult, Registration, Vendor, BusRound } from './types';
 import { VENDOR_SEEDS } from './menu';
 import { parseStxShiftCode } from './shiftCode';
 import { BUS_ROUTES, routeById } from './busRoutes';
@@ -242,6 +242,7 @@ function normalizeRegistration(
     pickupId: registration.pickupId ?? id(pickup.id) ?? id(raw.pickup_id),
     pickupNameSnapshot: registration.pickupNameSnapshot ?? text(pickup.name),
     couponStatuses: registration.couponStatuses ?? couponStatusesFromReservation(raw),
+    couponRedeemedAt: registration.couponRedeemedAt ?? couponRedeemedAtFromReservation(raw),
     routeId: registration.routeId ?? routeCode,
     stopId: registration.stopId ?? stopCode,
     inboundId: registration.inboundId ?? (travel === 'bus' && !inboundTrip ? NO_BUS_ROUND : roundId(inboundTrip, 'in')),
@@ -249,9 +250,8 @@ function normalizeRegistration(
   };
 }
 
-function normalizeCouponAvailabilityStatus(value: unknown): CouponAvailabilityStatus | undefined {
-  if (value === null) return 'not_open';
-  if (typeof value !== 'string') return undefined;
+function normalizeCouponAvailabilityStatus(value: unknown): CouponAvailabilityStatus {
+  if (typeof value !== 'string') return 'not_open';
   switch (value.trim().toUpperCase()) {
     case 'R': return 'ready';
     case 'Y': return 'used';
@@ -259,20 +259,31 @@ function normalizeCouponAvailabilityStatus(value: unknown): CouponAvailabilitySt
   }
 }
 
-function couponStatusesFromReservation(record: Record<string, unknown>): CouponStatuses | undefined {
-  const fill = normalizeCouponAvailabilityStatus(record.snack_status);
-  const crisp = normalizeCouponAvailabilityStatus(record.crispy_status);
-  const game = normalizeCouponAvailabilityStatus(record.fun_status);
-  if (!fill && !crisp && !game) return undefined;
+function couponStatusesFromReservation(record: Record<string, unknown>): CouponStatuses {
+  const mainUsed = String(record.status ?? '').trim().toUpperCase() === 'REDEEMED'
+    || Boolean(record.redeemed_at);
   return {
-    ...(fill ? { fill } : {}),
-    ...(crisp ? { crisp } : {}),
-    ...(game ? { game } : {}),
+    main: mainUsed ? 'used' : 'ready',
+    fill: normalizeCouponAvailabilityStatus(record.snack_status),
+    crisp: normalizeCouponAvailabilityStatus(record.crispy_status),
+    game: normalizeCouponAvailabilityStatus(record.fun_status),
+  };
+}
+
+function couponRedeemedAtFromReservation(record: Record<string, unknown>): CouponRedeemedAt {
+  const iso = (value: unknown): string | undefined => typeof value === 'string' && value.trim() ? value : undefined;
+  return {
+    main: iso(record.redeemed_at),
+    fill: iso(record.snack_redeemed_at),
+    crisp: iso(record.crispy_redeemed_at),
+    game: iso(record.fun_redeemed_at),
   };
 }
 
 /** Refresh coupon states from the employee's current reservation. */
-export async function fetchReservationCouponStatuses(reg: Registration): Promise<CouponStatuses> {
+export async function fetchReservationCouponStatuses(
+  reg: Registration,
+): Promise<{ couponStatuses: CouponStatuses; couponRedeemedAt: CouponRedeemedAt }> {
   if (!reg.accessToken || !reg.employee?.gid) throw new Error('coupon-status-auth-missing');
   const params = new URLSearchParams({ event_code: 'KRD2027', employee_gid: reg.employee.gid });
   const response = await fetch(`/api/reservations?${params.toString()}`, {
@@ -281,7 +292,12 @@ export async function fetchReservationCouponStatuses(reg: Registration): Promise
   if (!response.ok) throw new Error('coupon-status-fetch-failed');
   const payload: unknown = await response.json();
   const reservation = findReservationRecord(payload);
-  return reservation ? couponStatusesFromReservation(reservation) ?? {} : {};
+  return reservation
+    ? {
+        couponStatuses: couponStatusesFromReservation(reservation),
+        couponRedeemedAt: couponRedeemedAtFromReservation(reservation),
+      }
+    : { couponStatuses: {}, couponRedeemedAt: {} };
 }
 
 function normalizePickupName(value: string): string {

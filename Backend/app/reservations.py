@@ -39,6 +39,9 @@ SELECT r.id, r.event_code, r.employee_gid, r.employee_snapshot,
             THEN jsonb_build_object('id', pickup.id, 'name', pickup.name) END AS pickup,
        CASE WHEN r.redeemed_at IS NOT NULL THEN 'REDEEMED' ELSE r.status END AS status,
        r.redeemed_at, r.coupon_token::text AS coupon_token,
+       r.snack_status, r.snack_redeemed_at,
+       r.crispy_status, r.crispy_redeemed_at,
+       r.fun_status, r.fun_redeemed_at,
        r.travel_in_mode, r.travel_out_mode, r.travel_snapshot,
        r.photo_consent,
        r.version, r.created_at, r.updated_at
@@ -130,6 +133,7 @@ TravelMode = Literal[
     "NOT_TRAVELING",
 ]
 TravelCode = Annotated[str, Field(min_length=1, max_length=128, pattern=r"\S")]
+CouponStatus = Literal["R", "Y"]
 
 
 class BusTrip(BaseModel):
@@ -192,6 +196,12 @@ class Reservation(BaseModel):
     updated_at: datetime
     status: str
     redeemed_at: datetime | None
+    snack_status: CouponStatus | None = None
+    snack_redeemed_at: datetime | None = None
+    crispy_status: CouponStatus | None = None
+    crispy_redeemed_at: datetime | None = None
+    fun_status: CouponStatus | None = None
+    fun_redeemed_at: datetime | None = None
 
 
 class CreatedReservation(Reservation):

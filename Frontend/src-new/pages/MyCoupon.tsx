@@ -19,14 +19,17 @@ import beyondLogo from '../assets/vendors/logo-beyond-zettabyte-white.png';
 
 async function loadCouponStates(reg: Registration): Promise<CouponStates> {
   let couponStatuses = reg.couponStatuses;
+  let couponRedeemedAt = reg.couponRedeemedAt;
   if (reg.accessToken && reg.employee?.gid) {
     try {
-      couponStatuses = { ...couponStatuses, ...await fetchReservationCouponStatuses(reg) };
+      const latest = await fetchReservationCouponStatuses(reg);
+      couponStatuses = { ...couponStatuses, ...latest.couponStatuses };
+      couponRedeemedAt = { ...couponRedeemedAt, ...latest.couponRedeemedAt };
     } catch {
       // Keep the latest state from login if the status refresh is unavailable.
     }
   }
-  return fetchCouponStates({ ...reg, couponStatuses });
+  return fetchCouponStates({ ...reg, couponStatuses, couponRedeemedAt });
 }
 
 export default function MyCouponPage() {
@@ -75,11 +78,13 @@ export default function MyCouponPage() {
   const rows = couponRows(reg, vendor, t);
 
   const coupons: WalletCoupon[] = states
-    ? COUPON_TYPES.map((type) => ({
-        type,
-        state: states[type.id],
-        qrValue: type.id === 'main' ? qrValue : couponTypeQrPayload(reg, type),
-      }))
+    ? COUPON_TYPES
+        .filter((type) => !states[type.id].hidden)
+        .map((type) => ({
+          type,
+          state: states[type.id],
+          qrValue: type.id === 'main' ? qrValue : couponTypeQrPayload(reg, type),
+        }))
     : [];
 
   /** Saves only the coupon currently on screen; with no argument (leave dialog) saves the meal coupon. */

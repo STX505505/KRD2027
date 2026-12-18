@@ -146,7 +146,7 @@ p { margin: 0; }
 
 /* ---- Coupon wallet: 4 swipeable E-Coupons ---- */
 .wallet { display: grid; gap: var(--sp-3); --a: var(--c-cyan); --b: var(--c-pink-strong); }
-.wallet__chips { display: grid; grid-template-columns: repeat(4, 1fr); gap: var(--sp-2); }
+.wallet__chips { display: grid; grid-template-columns: repeat(auto-fit, minmax(0, 1fr)); gap: var(--sp-2); }
 .wallet__chip { display: flex; flex-direction: column; align-items: center; gap: 5px; min-height: 96px; padding: 8px 4px; border: 2px solid transparent; border-radius: var(--r-md); background: var(--c-fill); color: var(--c-text); font: inherit; cursor: pointer; transition: transform var(--t-fast), border-color var(--t-fast), background var(--t-fast); }
 .wallet__chip:active { transform: scale(.96); }
 .wallet__chip.is-sel { border-color: var(--a); background: color-mix(in srgb, var(--a) 14%, var(--c-fill)); }

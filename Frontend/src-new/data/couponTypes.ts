@@ -41,42 +41,37 @@ export interface CouponState {
   usedAt?: string;
   /** Not yet open for use. */
   locked: boolean;
+  /** Hidden when the section status is null / not open. */
+  hidden?: boolean;
   /** Set only for mock time-based states; API NULL means not open without a scheduled time. */
   opensAt?: string;
 }
 
 export type CouponStates = Record<CouponTypeId, CouponState>;
 
-function toMinutes(hhmm: string): number {
-  const [h, m] = hhmm.split(':').map(Number);
-  return h * 60 + m;
-}
-
-/** API states are authoritative; URL query helpers remain as a fallback for mock data. */
+/** Map API coupon statuses to UI states: null/not_open = hidden, R = ready (open QR), Y = used. */
 export async function fetchCouponStates(reg: Registration): Promise<CouponStates> {
-  const query = new URLSearchParams(window.location.search);
-  const used = new Set((query.get('mockUsed') ?? '').split(',').map((s) => s.trim()));
-  const now = toMinutes(query.get('mockNow') ?? '16:00');
   const states = {} as CouponStates;
   for (const type of COUPON_TYPES) {
-    const apiStatus = type.id === 'fill' || type.id === 'crisp' || type.id === 'game'
-      ? reg.couponStatuses?.[type.id]
-      : undefined;
-    if (apiStatus) {
+    const apiStatus = reg.couponStatuses?.[type.id];
+    const usedAt = reg.couponRedeemedAt?.[type.id];
+    if (type.id === 'main') {
+      const used = apiStatus === 'used';
       states[type.id] = {
-        used: apiStatus === 'used',
-        locked: apiStatus === 'not_open',
+        used,
+        usedAt: used ? usedAt : undefined,
+        locked: false,
+        hidden: false,
       };
       continue;
     }
-    const isUsed = used.has(type.id);
-    const locked = !isUsed && type.opensAt !== undefined && now < toMinutes(type.opensAt);
-    states[type.id] = {
-      used: isUsed,
-      usedAt: isUsed ? new Date().toISOString() : undefined,
-      locked,
-      opensAt: locked ? type.opensAt : undefined,
-    };
+    if (apiStatus === 'ready') {
+      states[type.id] = { used: false, locked: false, hidden: false };
+    } else if (apiStatus === 'used') {
+      states[type.id] = { used: true, usedAt, locked: false, hidden: false };
+    } else {
+      states[type.id] = { used: false, locked: true, hidden: true };
+    }
   }
   return states;
 }
