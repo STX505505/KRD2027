@@ -12,6 +12,8 @@ const COURSES: Course[] = ['main', 'side', 'dessert'];
 const LOOK: Record<string, { cls: string; icon: string; title: VKey }> = {
   OK: { cls: 'ok', icon: '✓', title: 'rOk' },
   ALREADY_REDEEMED: { cls: 'used', icon: '!', title: 'rUsed' },
+  NOT_READY: { cls: 'warn', icon: '…', title: 'rNotReady' },
+  AUTH_REQUIRED: { cls: 'off', icon: '⌁', title: 'rAuthRequired' },
   WRONG_VENDOR: { cls: 'warn', icon: '⇄', title: 'rWrongVendor' },
   WRONG_SLOT: { cls: 'warn', icon: '⇄', title: 'rWrongSlot' },
   INVALID: { cls: 'bad', icon: '✕', title: 'rInvalid' },
@@ -19,7 +21,7 @@ const LOOK: Record<string, { cls: string; icon: string; title: VKey }> = {
 };
 
 export default function VResult() {
-  const { lastResult: r, replace } = useVendor();
+  const { lastResult: r, replace, signOut } = useVendor();
   const { vt, language } = useVT();
   const headRef = useRef<HTMLHeadingElement>(null);
   useEffect(() => {
@@ -29,17 +31,25 @@ export default function VResult() {
   if (!r) return null;
   const look = LOOK[r.code];
   const c = r.coupon;
+  const payload = r.payload;
   const slot = PICKUP_SLOTS.find((s) => s.id === c?.pickupSlotId);
 
   let sub = '';
-  if (r.code === 'ALREADY_REDEEMED' && c?.redeemedAt) sub = vt('rUsedSub', { t: fmtTime(c.redeemedAt), p: c.redeemedPoint ?? '-' });
+  if (r.code === 'ALREADY_REDEEMED' && payload) sub = `${vt('employeeGid')}: ${payload.employee_gid}`;
+  else if (r.code === 'ALREADY_REDEEMED' && c?.redeemedAt) sub = vt('rUsedSub', { t: fmtTime(c.redeemedAt), p: c.redeemedPoint ?? '-' });
   else if (r.code === 'WRONG_VENDOR' && c) sub = vt('rWrongVendorSub', { v: c.vendorName });
   else if (r.code === 'WRONG_SLOT') sub = vt('rWrongSlotSub', { s: slotLabel(vt, slot) });
+  else if (r.code === 'NOT_READY') sub = vt('rNotReadySub');
+  else if (r.code === 'AUTH_REQUIRED') sub = vt('rAuthRequiredSub');
   else if (r.code === 'INVALID') sub = vt('rInvalidSub');
   else if (r.code === 'OFFLINE') sub = vt('rOfflineSub');
   else if (c) sub = `${c.displayName} · ${c.maskedGid}`;
 
   const note = r.code === 'ALREADY_REDEEMED' ? vt('rUsedNote') : r.code === 'WRONG_SLOT' ? vt('rWrongSlotNote') : r.code === 'OFFLINE' ? vt('rOfflineNote') : null;
+  const couponTypeKey: Record<string, VKey> = {
+    main: 'mainCoupon', fill: 'fillCoupon', crisp: 'crispCoupon', game: 'gameCoupon',
+  };
+  const couponType = payload?.coupon?.type ?? 'main';
 
   return (
     <div className="v-result">
@@ -57,6 +67,18 @@ export default function VResult() {
             <p className="v-muted">{vt('recordedAt', { s: slotLabel(vt, slot), t: fmtTime(r.at) })}</p>
           </>
         )}
+        {r.code === 'OK' && payload && (
+          <>
+            <ul className="v-items">
+              <li><small>{vt('couponType')}</small>{vt(couponTypeKey[couponType])}{payload.coupon ? ` · ${payload.coupon.code}` : ''}</li>
+              <li><small>{vt('employeeGid')}</small>{payload.employee_gid}</li>
+              {payload.restaurant && <li><small>{vt('restaurant')}</small>{payload.restaurant.name}</li>}
+              {payload.food_set && <li><small>{vt('foodSet')}</small>{payload.food_set.name}</li>}
+              {payload.pickup && <li><small>{vt('pickup')}</small>{payload.pickup.name}</li>}
+            </ul>
+            <p className="v-muted">{vt('redeemedAt', { t: fmtTime(r.redeemedAt ?? r.at) })}</p>
+          </>
+        )}
         {r.code === 'WRONG_VENDOR' && c && (
           <div className="v-result__detail">
             <span>{vt('vendorLabel')}</span>
@@ -70,7 +92,7 @@ export default function VResult() {
           </div>
         )}
         {note && <p className="v-result__note">{note}</p>}
-        {r.code === 'OFFLINE'
+        {r.code === 'AUTH_REQUIRED' ? <VendorPrimaryButton onClick={signOut}>{vt('loginAgain')}</VendorPrimaryButton> : r.code === 'OFFLINE'
           ? <VendorPrimaryButton onClick={() => replace('scan')}>{vt('retry')}</VendorPrimaryButton>
           : r.code === 'INVALID' ? (
             <>
