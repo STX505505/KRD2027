@@ -1,0 +1,283 @@
+:root {
+  color-scheme: light;
+  --paper: #f8f6ee;
+  --surface: #fffefa;
+  --ink: #29213b;
+  --muted: #635b70;
+  --line: #ddd7e3;
+  --lavender: #ede7f6;
+  --lime: #e6fb88;
+  --accent: #60448a;
+  --mono: ui-monospace, "Cascadia Mono", Consolas, monospace;
+  background: var(--paper);
+  color: var(--ink);
+  font: 100%/1.5 system-ui, sans-serif;
+}
+
+* { box-sizing: border-box; }
+body, h1, h2, p { margin: 0; }
+a { color: inherit; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+
+.ledger-frame {
+  width: min(76rem, calc(100% - 3rem));
+  margin-inline: auto;
+}
+
+.ledger-masthead { border-bottom: 1px solid var(--line); }
+.ledger-masthead-inner {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: .8rem 1.5rem;
+  padding-block: .85rem;
+}
+
+.ledger-brand {
+  display: inline-flex;
+  align-items: center;
+  gap: .65rem;
+  text-decoration: none;
+  line-height: 1.1;
+}
+.ledger-brand strong { display: block; font-size: 1.15rem; letter-spacing: -.04em; }
+.ledger-brand small { color: var(--muted); font-size: .72rem; font-weight: 600; }
+
+.ledger-nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .25rem;
+  padding: .24rem;
+  border: 1px solid var(--line);
+  border-radius: .8rem;
+  background: var(--surface);
+}
+.ledger-nav a {
+  border-radius: .55rem;
+  padding: .45rem .85rem;
+  font-size: .82rem;
+  font-weight: 650;
+  text-decoration: none;
+}
+.ledger-nav a:hover { background: var(--lavender); }
+.ledger-nav a[aria-current="page"] { background: var(--ink); color: var(--surface); }
+
+.ledger-hero {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 23rem);
+  align-items: center;
+  gap: clamp(1.5rem, 4vw, 4rem);
+  padding-block: clamp(2rem, 4.5vw, 4rem);
+}
+.ledger-event {
+  display: inline-flex;
+  align-items: center;
+  gap: .6rem;
+  font: 700 .78rem/1.4 var(--mono);
+}
+.ledger-event span { color: var(--muted); text-transform: uppercase; letter-spacing: .1em; }
+.ledger-event strong { border-radius: .3rem; padding: .25rem .5rem; background: var(--lime); }
+.ledger-hero h1 {
+  margin-block: .6rem .65rem;
+  font: 400 clamp(3rem, 6vw, 5.75rem)/.98 Georgia, serif;
+  letter-spacing: -.065em;
+  text-wrap: balance;
+}
+.ledger-description { max-width: 34rem; color: var(--muted); font-size: 1.05rem; }
+.ledger-art {
+  display: block;
+  width: 100%;
+  border-radius: 1.25rem;
+  box-shadow: 0 .65rem 0 var(--lavender);
+}
+
+.ledger-data { padding-bottom: 3rem; }
+.ledger-toolbar, .ledger-snapshot-heading {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: .5rem 1rem;
+}
+.ledger-toolbar {
+  border-block: 1px solid var(--line);
+  padding-block: .7rem;
+}
+.ledger-cadence {
+  display: flex;
+  align-items: center;
+  gap: .55rem;
+  color: var(--muted);
+  font-size: .82rem;
+  font-weight: 600;
+}
+.ledger-cadence span {
+  flex: none;
+  width: .58rem;
+  height: .58rem;
+  border-radius: 50%;
+  background: #597235;
+  box-shadow: 0 0 0 .19rem #e9eedb;
+}
+.ledger-refresh {
+  display: inline-flex;
+  align-items: center;
+  gap: .45rem;
+  border: 1px solid var(--line);
+  border-radius: .65rem;
+  padding: .55rem .8rem;
+  background: var(--surface);
+  font-size: .82rem;
+  font-weight: 700;
+  text-decoration: none;
+}
+.ledger-refresh:hover { border-color: var(--accent); background: var(--lavender); }
+.ledger-data:has(#quota-snapshot[aria-busy="true"]) .ledger-refresh { cursor: progress; }
+.ledger-snapshot-heading { margin-block: 1.1rem .65rem; }
+.ledger-label {
+  color: var(--muted);
+  font: 700 .74rem/1.4 var(--mono);
+  text-transform: uppercase;
+  letter-spacing: .1em;
+}
+.ledger-updated { color: var(--muted); font-size: .8rem; font-variant-numeric: tabular-nums; }
+.ledger-updated time { white-space: nowrap; }
+
+.ledger-group {
+  display: grid;
+  grid-template-columns: minmax(0, 11.5rem) minmax(0, 1fr);
+  border: 1px solid var(--line);
+  border-radius: 1rem;
+  background: var(--surface);
+}
+.ledger-group + .ledger-group { margin-top: .85rem; }
+.ledger-group-header {
+  padding: 1rem 1.1rem;
+  border-inline-end: 1px solid var(--line);
+  border-radius: 1rem 0 0 1rem;
+  background: var(--lavender);
+}
+.ledger-group-number {
+  display: inline-grid;
+  place-items: center;
+  min-width: 2rem;
+  min-height: 1.55rem;
+  border: 1px solid #ad9cbc;
+  border-radius: .35rem;
+  color: var(--accent);
+  font: 700 .72rem/1 var(--mono);
+}
+.ledger-group h2 {
+  margin-top: .45rem;
+  font: 400 1.55rem/1.12 Georgia, serif;
+  letter-spacing: -.035em;
+  overflow-wrap: anywhere;
+}
+.ledger-group-header p { margin-top: .3rem; color: var(--muted); font-size: .77rem; }
+
+.ledger-table-scroll { overflow-x: auto; border-radius: 0 1rem 1rem 0; }
+.ledger-table-scroll:focus-visible { outline-offset: -3px; }
+.ledger-table {
+  width: 100%;
+  min-width: 28rem;
+  border-collapse: collapse;
+  table-layout: fixed;
+  font-size: .9rem;
+  text-align: left;
+}
+.ledger-table th, .ledger-table td { padding: .8rem 1rem; }
+.ledger-table thead {
+  border-bottom: 1px solid var(--line);
+  color: var(--muted);
+  font-size: .76rem;
+}
+.ledger-table thead th { font-weight: 700; }
+.ledger-table thead th:nth-child(2) { width: 19%; }
+.ledger-table tbody tr + tr { border-top: 1px solid var(--line); }
+.ledger-table tbody tr:hover { background: #fbf9f2; }
+.ledger-table tbody th { font-weight: 650; overflow-wrap: anywhere; }
+.ledger-type { color: var(--muted); overflow-wrap: anywhere; }
+.ledger-table .number {
+  width: 15%;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+.ledger-table tr > :last-child { background: #f1f2e8; color: #3f4832; }
+.ledger-table tbody td:last-child { font-weight: 750; }
+.ledger-badge {
+  display: inline-block;
+  margin: .2rem 0 .1rem .25rem;
+  border-radius: .3rem;
+  padding: .14rem .4rem;
+  background: var(--lavender);
+  color: #4e3a69;
+  font-size: .68rem;
+  font-weight: 700;
+  vertical-align: middle;
+}
+.ledger-meter {
+  display: block;
+  width: min(100%, 5.5rem);
+  height: .33rem;
+  margin: .25rem 0 0 auto;
+  appearance: none;
+  overflow: hidden;
+  border: 0;
+  border-radius: 1rem;
+  background: var(--lavender);
+  accent-color: var(--accent);
+}
+.ledger-meter::-webkit-progress-bar { background: var(--lavender); }
+.ledger-meter::-webkit-progress-value { border-radius: 1rem; background: var(--accent); }
+.ledger-meter::-moz-progress-bar { border-radius: 1rem; background: var(--accent); }
+
+.ledger-error, .ledger-empty {
+  border: 1px dashed var(--line);
+  border-radius: .75rem;
+  padding: 1rem;
+  background: var(--surface);
+  font-size: .9rem;
+}
+.ledger-error { margin-top: .9rem; border-color: #a35b52; background: #fff3ed; color: #79352b; }
+
+@media (prefers-reduced-motion: no-preference) {
+  .ledger-data:has(#quota-snapshot[aria-busy="true"]) .ledger-refresh svg {
+    animation: ledger-spin 1s linear infinite;
+  }
+  @keyframes ledger-spin { to { transform: rotate(1turn); } }
+}
+
+@media (max-width: 55rem) {
+  .ledger-hero { grid-template-columns: minmax(0, 1fr) minmax(0, 35%); }
+  .ledger-group { grid-template-columns: minmax(0, 1fr); }
+  .ledger-group-header {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    align-items: center;
+    gap: .65rem;
+    border-inline-end: 0;
+    border-bottom: 1px solid var(--line);
+    border-radius: 1rem 1rem 0 0;
+  }
+  .ledger-group h2, .ledger-group-header p { margin: 0; }
+  .ledger-table-scroll { border-radius: 0 0 1rem 1rem; }
+}
+
+@media (max-width: 36rem) {
+  .ledger-frame { width: calc(100% - 1.5rem); }
+  .ledger-hero { display: block; }
+  .ledger-art { display: none; }
+  .ledger-hero h1 { font-size: clamp(2.65rem, 10vw, 4rem); }
+  .ledger-description { font-size: .95rem; }
+  .ledger-group-header { padding: .7rem; }
+  .ledger-group h2 { font-size: 1.35rem; }
+  .ledger-table { min-width: 20.75rem; font-size: .8rem; }
+  .ledger-table thead { font-size: .7rem; }
+  .ledger-table th, .ledger-table td { padding: .6rem .45rem; }
+  .ledger-table thead th:nth-child(2) { width: 3.8rem; }
+  .ledger-table .number { width: 3.7rem; }
+  .ledger-table thead th:last-child { width: 4.4rem; }
+  .ledger-badge { margin-left: 0; }
+}

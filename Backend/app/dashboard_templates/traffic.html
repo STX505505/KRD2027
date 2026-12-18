@@ -1,0 +1,83 @@
+<section id="traffic" class="panel" aria-labelledby="traffic-title" hx-sync="#traffic:replace"
+         hx-target="#traffic" hx-swap="outerHTML">
+  <header class="panel-header">
+    <div>
+      <p class="eyebrow">Redis metrics</p>
+      <h2 id="traffic-title">Daily API traffic</h2>
+      <p class="panel-description">Hosts <code>{{ traffic.host_range }}</code> only</p>
+    </div>
+    <a class="button" href="{{ url_for('dashboard_page').include_query_params(day=traffic.selected) }}#traffic"
+       hx-get="{{ url_for('dashboard_traffic').include_query_params(day=traffic.selected) }}">
+      <span aria-hidden="true">↻</span> Refresh <span class="sr-only">traffic</span></a>
+  </header>
+  {% if traffic.error %}
+    <p class="notice" role="alert">Traffic data is unavailable. Try refreshing this section.</p>
+  {% else %}
+    <dl class="stats">
+      <div>
+        <dt>Requests · selected day</dt>
+        <dd>{{ "{:,}".format(traffic.selected_total) if traffic.selected_total is not none else "—" }}</dd>
+        <dd class="stat-note">{{ traffic.selected.strftime('%b %d') }} UTC{% if traffic.selected == traffic.today %} · In progress{% endif %}</dd>
+      </div>
+      <div>
+        <dt>Requests · retained week</dt>
+        <dd>{{ "{:,}".format(traffic.retained_total) if traffic.retained_total is not none else "—" }}</dd>
+        <dd class="stat-note">{{ traffic.recorded_days }} of {{ traffic.chart|length }} days with data</dd>
+      </div>
+      <div>
+        <dt>Busiest recorded day</dt>
+        <dd>{{ "{:,}".format(traffic.peak[1]) if traffic.peak else "—" }}</dd>
+        <dd class="stat-note">{{ traffic.peak[0].strftime('%b %d') ~ " UTC" if traffic.peak else "No retained data" }}</dd>
+      </div>
+    </dl>
+    <div class="traffic-detail">
+      <div class="detail-card">
+        <h3>Request volume</h3>
+        <p class="hint">Select a day to see its route breakdown.</p>
+        <ul class="chart" aria-label="Request count by day">
+          {% for day, total in traffic.chart %}
+            <li>
+              <a class="chart-day{% if day == traffic.selected %} selected{% endif %}"
+                 {% if day == traffic.selected %}aria-current="date"{% endif %}
+                 aria-label="{{ day.isoformat() }} UTC: {{ '{:,}'.format(total) ~ ' requests' if total is not none else 'No retained data' }}"
+                 href="{{ url_for('dashboard_page').include_query_params(day=day) }}#traffic"
+                 hx-get="{{ url_for('dashboard_traffic').include_query_params(day=day) }}">
+                <strong>{{ "{:,}".format(total) if total is not none else "—" }}</strong>
+                <span class="chart-track" aria-hidden="true">
+                  {% if total is not none %}
+                    <span class="chart-fill" style="--bar-size: {{ (total * 100 / traffic.chart_max)|round(2) }}%"></span>
+                  {% endif %}
+                </span>
+                <time datetime="{{ day }}">{{ day.strftime('%d') }} <span>{{ day.strftime('%b') }}</span></time>
+                <small>{{ "Today" if day == traffic.today else day.strftime('%a') }}</small>
+              </a>
+            </li>
+          {% endfor %}
+        </ul>
+        <p class="hint">A dash means no retained data. Today and the oldest day may be incomplete.</p>
+      </div>
+      <div class="detail-card route-card">
+        <h3>Routes · {{ traffic.selected.isoformat() }} UTC</h3>
+        {% if traffic.routes %}
+          <p class="hint">{{ traffic.routes|length }} {{ "route" if traffic.routes|length == 1 else "routes" }}, ranked by requests.</p>
+          <div class="table-scroll route-scroll">
+            <table aria-label="Request counts by route">
+              <thead><tr><th scope="col">Route</th><th scope="col" class="number">Requests</th><th scope="col" class="number">Share</th></tr></thead>
+              <tbody>
+                {% for route, count in traffic.routes %}
+                  <tr>
+                    <th scope="row"><code>{{ route }}</code></th>
+                    <td class="number">{{ "{:,}".format(count) }}</td>
+                    <td class="number muted">{{ "%.1f"|format(count * 100 / traffic.selected_total if traffic.selected_total else 0) }}%</td>
+                  </tr>
+                {% endfor %}
+              </tbody>
+            </table>
+          </div>
+        {% else %}
+          <p class="notice">No retained data for this day.</p>
+        {% endif %}
+      </div>
+    </div>
+  {% endif %}
+</section>

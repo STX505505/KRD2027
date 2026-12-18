@@ -1,0 +1,71 @@
+<section id="quotas" class="panel" aria-labelledby="quotas-title" hx-sync="#quotas:replace"
+         hx-target="#quotas" hx-swap="outerHTML">
+  <header class="panel-header">
+    <div>
+      <p class="eyebrow">PostgreSQL snapshot</p>
+      <h2 id="quotas-title">Reservation quotas</h2>
+      <p class="panel-description">{{ event_code }} · Current availability</p>
+    </div>
+    <a class="button" href="{{ url_for('dashboard_page').include_query_params(quota_filter=quotas.filter) }}#quotas"
+       hx-get="{{ url_for('dashboard_quotas').include_query_params(quota_filter=quotas.filter) }}">
+      <span aria-hidden="true">↻</span> Refresh <span class="sr-only">quotas</span></a>
+  </header>
+  {% if quotas.error %}
+    <p class="notice" role="alert">Quota data is unavailable. Try refreshing this section.</p>
+  {% else %}
+    <nav class="quota-filters" aria-label="Filter quotas by status">
+      {% for key, label, count in quotas.filters %}
+        <a class="filter-chip {{ key }}{% if quotas.filter == key %} selected{% endif %}"
+           {% if quotas.filter == key %}aria-current="true"{% endif %}
+           href="{{ url_for('dashboard_page').include_query_params(quota_filter=key) }}#quotas"
+           hx-get="{{ url_for('dashboard_quotas').include_query_params(quota_filter=key) }}">
+          {{ label }} <strong>{{ count }}</strong>
+        </a>
+      {% endfor %}
+    </nav>
+    <div class="quota-meta hint">
+      <span>Showing {{ quotas.rows|length }} of {{ quotas.total }} quota options · Low capacity: 10% or less remaining</span>
+      <span>Last refreshed: {{ quotas.refreshed_at }}</span>
+    </div>
+    {% for group in quotas.rows | groupby("quota_type") %}
+      <h3 class="quota-group">{{ group.grouper|replace("_", " ")|title }} <small>{{ group.list|length }}</small></h3>
+      <div class="table-scroll quota-table">
+        <table aria-label="{{ group.grouper }} quotas">
+          <thead>
+            <tr>
+              <th scope="col">Quota</th>
+              <th scope="col" class="number">Capacity</th>
+              <th scope="col" class="number">Reserved</th>
+              <th scope="col" class="number">Remaining</th>
+              <th scope="col">Used</th>
+              <th scope="col">Status</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for quota in group.list %}
+              {% set used = ((quota.reserved * 100 / quota.total) | round | int) if quota.total > 0 else none %}
+              <tr>
+                <th scope="row">{{ quota.name }}</th>
+                <td class="number">{{ "{:,}".format(quota.total) }}</td>
+                <td class="number">{{ "{:,}".format(quota.reserved) }}</td>
+                <td class="number">{{ "{:,}".format(quota.remaining) }}</td>
+                <td class="usage">
+                  {% if used is not none %}
+                    <meter aria-hidden="true" min="0" max="100" value="{{ used }}"></meter> {{ used }}%
+                  {% else %}
+                    &mdash;
+                  {% endif %}
+                </td>
+                <td>
+                  <span class="badge {{ quota.status }}">{{ quotas.status_labels[quota.status] }}</span>
+                </td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    {% else %}
+      <p class="notice">{{ "No quotas match this filter." if quotas.total else "No quotas found for " ~ event_code ~ "." }}</p>
+    {% endfor %}
+  {% endif %}
+</section>

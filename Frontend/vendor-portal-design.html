@@ -1,0 +1,95 @@
+<!DOCTYPE html><html lang="th"><head><meta charset="utf-8"><meta name="MSRAI_Label_dbd012e0-e600-4c3e-83b7-7d3141c15efc_AI_Disclosure" content="Made with AI"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Korat Recognition Day – Vendor Portal Design (Mock)</title>
+<style>
+:root{--navy:#0b1230;--navy2:#141d45;--line:#26305e;--cyan:#22d3ee;--pink:#f472b6;--ink:#eef2ff;--mute:#9aa3c7;--ok:#16a34a;--warn:#f59e0b;--bad:#dc2626;--s1:4px;--s2:8px;--s3:12px;--s4:16px;--s5:24px}
+*{box-sizing:border-box}body{margin:0;font-family:"Noto Sans Thai","Prompt",system-ui,sans-serif;background:#060a1f;color:var(--ink)}
+header{padding:32px 24px 8px;max-width:1400px;margin:auto}h1{margin:0 0 6px;font-size:26px}header p{color:var(--mute);margin:4px 0;line-height:1.6}
+.tag{display:inline-block;background:#3b0a2a;color:var(--pink);border:1px solid var(--pink);border-radius:99px;padding:2px 10px;font-size:12px;font-weight:700}
+.grid{display:flex;flex-wrap:wrap;gap:28px;padding:24px;max-width:1400px;margin:auto}
+.cap{font-size:13px;color:var(--cyan);font-weight:700;margin-bottom:8px}.note{font-size:12px;color:var(--mute);max-width:320px;margin-top:8px;line-height:1.5}
+.phone{width:320px;min-height:640px;background:var(--navy);border:1px solid var(--line);border-radius:28px;overflow:hidden;display:flex;flex-direction:column;position:relative}
+.top{display:flex;justify-content:space-between;align-items:center;padding:var(--s4);border-bottom:1px solid var(--line)}
+.top b{font-size:15px}.lang{font-size:11px;border:1px solid var(--line);border-radius:99px;padding:2px 8px;color:var(--mute)}
+.body{padding:var(--s4);display:flex;flex-direction:column;gap:var(--s3)}
+.card{background:var(--navy2);border-radius:16px;padding:var(--s4)}
+.mute{color:var(--mute);font-size:12px}.big{font-size:28px;font-weight:800}
+.bar{height:8px;background:#0a1030;border-radius:99px;overflow:hidden;margin-top:8px}.bar i{display:block;height:100%;background:linear-gradient(90deg,var(--cyan),var(--pink))}
+.btn{display:block;text-align:center;border-radius:14px;padding:14px;font-weight:700;font-size:15px;border:0}
+.pri{background:var(--cyan);color:#031024}.gh{border:1px solid var(--line);color:var(--ink);background:transparent}
+.row{display:flex;justify-content:space-between;padding:8px 0;border-bottom:1px solid var(--line);font-size:13px;gap:8px}.row:last-child{border:0}
+.pill{font-size:11px;border-radius:99px;padding:1px 8px;white-space:nowrap}.low{background:#3a2a05;color:#fbbf24}.out{background:#3a0b0b;color:#f87171}
+.input{border:1px solid var(--line);border-radius:12px;padding:12px;color:var(--mute);font-size:14px;background:#0a1030}
+.demo{position:absolute;top:58px;right:10px;font-size:10px}
+.res{padding:var(--s5) var(--s4);text-align:center}.res .ic{font-size:44px;font-weight:900;line-height:1}.res h2{margin:8px 0 4px;font-size:22px}
+.ok{background:var(--ok)}.wa{background:#b45309}.ye{background:#a16207}.ba{background:var(--bad)}.gr{background:#475569}
+.items{display:flex;flex-direction:column;gap:8px}.item{background:var(--navy2);border-radius:12px;padding:12px;font-size:16px;font-weight:700}.item small{display:block;font-weight:400;color:var(--mute);font-size:11px}
+.cam{height:260px;background:repeating-linear-gradient(45deg,#0d1538,#0d1538 10px,#101a42 10px,#101a42 20px);border-radius:16px;display:flex;align-items:center;justify-content:center}
+.cam span{width:170px;height:170px;border:3px solid var(--cyan);border-radius:18px}
+.tabs{display:flex;gap:6px}.tabs span{font-size:12px;padding:6px 10px;border-radius:99px;border:1px solid var(--line)}.tabs .on{background:var(--pink);color:#2a0418;border-color:var(--pink);font-weight:700}
+section{max-width:1400px;margin:auto;padding:0 24px 40px}table{border-collapse:collapse;width:100%;font-size:13px}td,th{border:1px solid var(--line);padding:8px;text-align:left;vertical-align:top}th{background:var(--navy2)}
+</style></head><body>
+<header><span class="tag">ภาพดีไซน์ · ข้อมูลตัวอย่าง (mock) ทั้งหมด</span>
+<h1>Vendor Portal — หน้าร้านค้า (Direction C)</h1>
+<p>มือถือก่อน (ออกแบบที่ 390×844) ใช้ที่จุดแจกอาหาร ปุ่มหลักหน้าละ 1 ปุ่ม และทุกอย่างอยู่ใน normal flow</p>
+<p>ตัวเลข ชื่อ และผลการสแกนในภาพเป็นตัวอย่างเท่านั้น ยังไม่ใช่ยอดจริงหรือกฎที่ยืนยันแล้ว</p></header>
+<div class="grid">
+
+<div><div class="cap">V1 · เข้าสู่ระบบร้าน</div><div class="phone"><div class="top"><b>Korat Recognition Day</b><span class="lang">TH | EN</span></div>
+<div class="body"><div><div class="big" style="font-size:22px">สำหรับร้านค้า</div><div class="mute">เข้าสู่ระบบเพื่อสแกนคูปองอาหาร</div></div>
+<div class="input">บัญชีผู้ใช้ [รอยืนยันวิธีเข้าสู่ระบบ]</div><div class="input">รหัสผ่าน / PIN</div>
+<div class="btn pri">เข้าสู่ระบบ</div><div class="mute">ระบบจะแสดงเฉพาะร้านที่บัญชีนี้มีสิทธิ์เท่านั้น</div></div></div>
+<div class="note">ยังไม่ได้กำหนดวิธีเข้าสู่ระบบ (บัญชีบริษัท / บัญชีร้าน / PIN ต่อเครื่อง)</div></div>
+
+<div><div class="cap">V2 · หน้าหลักร้าน</div><div class="phone"><span class="tag demo">ข้อมูลตัวอย่าง</span><div class="top"><b>Rising Together</b><span class="lang">TH | EN</span></div>
+<div class="body"><div class="card"><div class="mute">รอบปัจจุบัน</div><div style="font-weight:700;font-size:17px">15:00–16:30 · ทีม A / B</div></div>
+<div class="card"><div class="mute">รับอาหารแล้ววันนี้</div><div class="big">1,240 <span class="mute" style="font-size:14px">/ 5,812 ที่จอง</span></div><div class="bar"><i style="width:21%"></i></div></div>
+<div class="btn pri">▣ สแกนคูปอง</div><div class="btn gh">ค้นหาด้วยรหัสคูปอง</div>
+<div class="card"><b style="font-size:14px">เตรียมสำหรับรอบนี้</b><div class="row"><span>ข้าวหมูอบเทอเรสซ์</span><b>320</b></div><div class="row"><span>ข้าวหน้าเนื้อ</span><b>280</b></div><div class="row"><span>ซูชิ Set A</span><b>190</b></div><div class="mute" style="color:var(--cyan)">ดูยอดทุกเมนู ›</div></div></div></div>
+<div class="note">ปุ่มสแกนอยู่ต่อจากสรุปยอดตามลำดับปกติ ไม่ได้ใช้ margin ดันลงล่าง</div></div>
+
+<div><div class="cap">V3 · สแกน</div><div class="phone"><div class="top"><b>‹ สแกนคูปอง</b><span class="lang">Rising</span></div>
+<div class="body"><div class="cam"><span></span></div><div class="mute" style="text-align:center">วาง QR ของพนักงานไว้ในกรอบ</div>
+<div class="btn gh">กรอกรหัสคูปองแทน</div><div class="card mute">ถ้ายังไม่ได้อนุญาตให้ใช้กล้อง ให้แสดงคำแนะนำการเปิดสิทธิ์ และให้กรอกรหัสคูปองแทนได้</div></div></div></div>
+
+<div><div class="cap">V4 · ผลสแกน: สำเร็จ</div><div class="phone"><div class="res ok"><div class="ic">✓</div><h2>รับอาหารได้</h2><div>สมชาย ก. · G12••567</div></div>
+<div class="body"><div class="items"><div class="item"><small>จานหลัก</small>ข้าวหมูอบเทอเรสซ์</div><div class="item"><small>เครื่องเคียง</small>Salad Wrap Set A</div><div class="item"><small>ของหวาน</small>[ของหวาน]</div></div>
+<div class="mute">รอบ 15:00–16:30 · บันทึกเมื่อ 15:42</div><div class="btn pri">สแกนคนถัดไป</div><div class="btn gh">บันทึกผิด? แจ้งหัวหน้าร้าน</div></div></div>
+<div class="note">ใช้สี ไอคอน และข้อความคู่กัน เมนูเป็นตัวใหญ่เพื่อให้หยิบอาหารได้ทันที ส่วนชื่อและ GID ซ่อนบางส่วน</div></div>
+
+<div><div class="cap">V5 · ผลสแกน: รับไปแล้ว</div><div class="phone"><div class="res wa"><div class="ic">!</div><h2>คูปองนี้ใช้ไปแล้ว</h2><div>รับเมื่อ 15:20 · จุดแจก 2</div></div>
+<div class="body"><div class="card mute">ห้ามแจกอาหารซ้ำ หากพนักงานยืนยันว่ายังไม่ได้รับ ให้แจ้งหัวหน้าร้านหรือทีม Event</div><div class="btn pri">สแกนคนถัดไป</div></div></div></div>
+
+<div><div class="cap">V6 · ผลสแกน: คนละร้าน / ผิดรอบ</div><div class="phone"><div class="res ye"><div class="ic">⇄</div><h2>คูปองของร้านอื่น</h2><div>คูปองนี้เป็นของ Beyond Zettabyte</div></div>
+<div class="body"><div class="card"><b>ผิดรอบ (ตัวอย่างอีกสถานะ)</b><div class="mute">รอบที่จองไว้คือ 17:00–18:00 · กฎการรับอาหารผิดรอบ [รอยืนยัน]</div></div><div class="btn pri">สแกนคนถัดไป</div></div></div></div>
+
+<div><div class="cap">V7 · ผลสแกน: ใช้ไม่ได้</div><div class="phone"><div class="res ba"><div class="ic">✕</div><h2>QR นี้ใช้แลกอาหารไม่ได้</h2><div>ไม่พบคูปอง หรือเป็น QR ตัวอย่าง</div></div>
+<div class="body"><div class="card mute">QR ตัวอย่างในเว็บพนักงานตอนนี้ต้องได้ผลเป็นสถานะนี้เสมอ</div><div class="btn pri">สแกนใหม่</div><div class="btn gh">กรอกรหัสคูปองแทน</div></div></div></div>
+
+<div><div class="cap">V8 · ผลสแกน: ออฟไลน์</div><div class="phone"><div class="res gr"><div class="ic">⌁</div><h2>ยังไม่ได้บันทึก</h2><div>ไม่มีการเชื่อมต่ออินเทอร์เน็ต</div></div>
+<div class="body"><div class="card mute">ห้ามแจกอาหารจนกว่าระบบจะยืนยันผล วิธีรับมือเมื่อเน็ตล่ม [รอยืนยัน]</div><div class="btn pri">ลองอีกครั้ง</div></div></div></div>
+
+<div><div class="cap">V9 · ค้นหาคูปอง</div><div class="phone"><div class="top"><b>‹ ค้นหาคูปอง</b><span class="lang">Rising</span></div>
+<div class="body"><div class="input" style="color:var(--ink)">KRD-7F3A</div><div class="mute">ค้นหาได้ด้วยรหัสคูปองเท่านั้น ไม่ค้นด้วยชื่อ (เพื่อความเป็นส่วนตัว)</div>
+<div class="card"><div class="row"><span>สมชาย ก. · G12••567</span><span class="pill low">ยังไม่รับ</span></div><div class="row"><span>รอบ</span><span>15:00–16:30</span></div><div class="row"><span>เมนู</span><span>3 รายการ</span></div></div>
+<div class="btn pri">บันทึกว่ารับแล้ว</div></div></div>
+<div class="note">ปุ่มบันทึกต้องถามยืนยันก่อน และเก็บลง audit log</div></div>
+
+<div><div class="cap">V10 · ยอดตามเมนู</div><div class="phone"><span class="tag demo">ข้อมูลตัวอย่าง</span><div class="top"><b>‹ ยอดตามเมนู</b><span class="lang">Rising</span></div>
+<div class="body"><div class="tabs"><span class="on">จานหลัก</span><span>เครื่องเคียง</span><span>ของหวาน</span></div>
+<div class="card"><div class="row"><span>ข้าวหมูอบเทอเรสซ์</span><span>1,742/2,000</span></div><div class="bar"><i style="width:87%"></i></div>
+<div class="row" style="margin-top:8px"><span>ข้าวหน้าเนื้อ</span><span>1,903/2,000 <span class="pill low">ใกล้หมด</span></span></div>
+<div class="row"><span>ข้าวคัตซึดงไก่ราดไข่</span><span>500/500 <span class="pill out">หมดแล้ว</span></span></div>
+<div class="row"><span>ข้าวคัตซึดงไก่ราดซอส</span><span>412/500</span></div></div>
+<div class="mute">ตัวเลข: จองแล้ว / โควตา · อัปเดตล่าสุด 15:42 [ความถี่ในการอัปเดต รอยืนยัน]</div></div></div></div>
+
+</div>
+<section><h2>ข้อมูลที่ต้องคุยกันก่อนทำจริง</h2><table>
+<tr><th>เรื่อง</th><th>ใช้ในหน้า</th><th>ค่าที่ใส่ในภาพตอนนี้</th></tr>
+<tr><td>วิธีเข้าสู่ระบบของร้าน</td><td>V1</td><td>ช่องกรอกทั่วไป</td></tr>
+<tr><td>จุดแจกมีกี่จุด แต่ละร้านมีกี่เครื่อง</td><td>V2, V5</td><td>"จุดแจก 2" (ตัวอย่าง)</td></tr>
+<tr><td>รูปแบบรหัสคูปอง</td><td>V9</td><td>KRD-7F3A (ตัวอย่าง)</td></tr>
+<tr><td>กฎการรับอาหารผิดรอบ</td><td>V6</td><td>เตือนเท่านั้น</td></tr>
+<tr><td>วิธีรับมือเมื่อเน็ตล่ม</td><td>V8</td><td>ห้ามแจกจนกว่าระบบจะยืนยันผล</td></tr>
+<tr><td>ใครยกเลิกการสแกนที่ผิดได้</td><td>V4</td><td>หัวหน้าร้าน</td></tr>
+<tr><td>ข้อมูลพนักงานที่ร้านเห็น</td><td>V4, V9</td><td>ชื่อ + อักษรย่อนามสกุล, GID ซ่อนบางหลัก</td></tr>
+</table></section></body></html>

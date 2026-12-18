@@ -1,0 +1,60 @@
+<div class="ledger-snapshot-heading">
+  <p class="ledger-label">{{ "By pickup" if pickup_rounds else "By quota type" }}</p>
+  <p class="ledger-updated">Last updated:
+    {% if error %}&mdash;{% else %}<time datetime="{{ updated_at.isoformat() }}">{{ updated_at.strftime("%Y-%m-%d %H:%M:%S UTC") }}</time>{% endif %}
+  </p>
+</div>
+{% if not error %}
+  {% for group_key, quotas in groups %}
+    {% if pickup_rounds %}
+      {% set group_label = quotas[0].pickup_name or "Unknown pickup" %}
+    {% else %}
+      {% set group_label = "Shared pools" if group_key == "CAPACITY_POOL" else group_key|replace("_", " ")|title %}
+    {% endif %}
+    <section class="ledger-group">
+      <header class="ledger-group-header">
+        <span class="ledger-group-number" aria-hidden="true">{{ "%02d"|format(loop.index) }}</span>
+        <h2 id="quota-group-{{ loop.index }}">{{ group_label }}</h2>
+        <p>{{ quotas|length }} {{ "quota" if quotas|length == 1 else "quotas" }}</p>
+      </header>
+      <div class="ledger-table-scroll" role="region" aria-labelledby="quota-group-{{ loop.index }}" tabindex="0">
+        <table class="ledger-table" aria-labelledby="quota-group-{{ loop.index }}">
+          <thead>
+            <tr>
+              <th scope="col">Name</th>
+              <th scope="col">Type</th>
+              <th scope="col" class="number">Capacity</th>
+              <th scope="col" class="number">Reserved</th>
+              <th scope="col" class="number">Remaining</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for quota in quotas %}
+              <tr>
+                <th scope="row">
+                  {{ quota.name or "Unknown quota" }}
+                  {% if pickup_rounds and quota.is_provisional %}
+                    <span class="ledger-badge">Provisional</span>
+                  {% elif not pickup_rounds and quota.is_active is sameas false %}
+                    <span class="ledger-badge">Inactive</span>
+                  {% endif %}
+                </th>
+                <td class="ledger-type">{{ "Shared pool" if quota.quota_type == "CAPACITY_POOL" else quota.quota_type|replace("_", " ")|title }}</td>
+                <td class="number">{{ "{:,}".format(quota.capacity) if quota.capacity is not none else "Not set" }}</td>
+                <td class="number">
+                  {{ "{:,}".format(quota.reserved) if quota.reserved is not none else "—" }}
+                  {% if quota.capacity is not none and quota.capacity > 0 and quota.reserved is not none and quota.reserved >= 0 %}
+                    <progress class="ledger-meter" value="{{ [quota.reserved, quota.capacity]|min }}" max="{{ quota.capacity }}" aria-hidden="true"></progress>
+                  {% endif %}
+                </td>
+                <td class="number">{{ "{:,}".format(quota.remaining) if quota.remaining is not none else "—" }}</td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </section>
+  {% else %}
+    <p class="ledger-empty">No quotas found for {{ event_code }}.</p>
+  {% endfor %}
+{% endif %}

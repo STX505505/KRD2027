@@ -1,0 +1,7 @@
+Fonts in this folder are self-hosted copies from Google Fonts (fonts.google.com), subset to Thai and Latin.
+
+Prompt - Copyright 2015 The Prompt Project Authors (https://github.com/cadsondemak/Prompt)
+IBM Plex Sans Thai - Copyright 2017 IBM Corp. (https://github.com/IBM/plex)
+
+Both are licensed under the SIL Open Font License, Version 1.1: https://openfontlicense.org
+They may be used, bundled and redistributed with this software; the fonts themselves may not be sold on their own.

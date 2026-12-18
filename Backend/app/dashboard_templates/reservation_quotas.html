@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{{ title }} | iCare Quotas</title>
+  <link rel="stylesheet" href="{{ url_for('dashboard_assets', path='reservation-quotas.css') }}">
+  <script defer src="{{ url_for('dashboard_assets', path='reservation-quotas.js') }}"></script>
+</head>
+<body>
+  <header class="ledger-masthead">
+    <div class="ledger-frame ledger-masthead-inner">
+      <a class="ledger-brand" href="{{ url_for('event_quotas_page') }}">
+        <svg viewBox="0 0 36 36" width="36" height="36" aria-hidden="true">
+          <rect width="36" height="36" rx="10" fill="#29213b"/>
+          <path d="M10 24v-5m8 5V12m8 12V9" stroke="#e6fb88" stroke-width="3" stroke-linecap="round"/>
+        </svg>
+        <span><strong>iCare</strong><small>Capacity ledger</small></span>
+      </a>
+      <nav class="ledger-nav" aria-label="Quota pages">
+        <a href="{{ url_for('event_quotas_page') }}"{% if not pickup_rounds %} aria-current="page"{% endif %}>Event quotas</a>
+        <a href="{{ url_for('pickup_round_quotas_page') }}"{% if pickup_rounds %} aria-current="page"{% endif %}>Pickup-round quotas</a>
+      </nav>
+    </div>
+  </header>
+  <main class="ledger-frame">
+    <header class="ledger-hero">
+      <div>
+        <p class="ledger-event"><span>Event</span> <strong>{{ event_code }}</strong></p>
+        <h1>{{ title }}</h1>
+        <p class="ledger-description">{{ "See how much capacity is reserved and remaining at each pickup." if pickup_rounds else "See how much capacity is reserved and remaining across the event." }}</p>
+      </div>
+      <svg class="ledger-art" viewBox="0 0 360 176" aria-hidden="true" focusable="false">
+        <defs>
+          <pattern id="ledger-grid" width="18" height="18" patternUnits="userSpaceOnUse">
+            <path d="M18 0H0V18" fill="none" stroke="#56506a" stroke-width="1"/>
+          </pattern>
+        </defs>
+        <rect width="360" height="176" fill="#29213b"/>
+        <rect width="360" height="176" fill="url(#ledger-grid)"/>
+        <g fill="none" stroke="#777086">
+          <circle cx="180" cy="88" r="112"/>
+          <circle cx="180" cy="88" r="137"/>
+          <path d="M44 52h16m-8-8v16m252 66h16m-8-8v16"/>
+        </g>
+        <rect x="94" y="49" width="190" height="84" rx="14" fill="#bdadf4" transform="rotate(12 189 91)"/>
+        <g transform="rotate(-10 173 86)">
+          <rect x="78" y="44" width="190" height="84" rx="14" fill="#e6fb88"/>
+          <path d="M215 52v68" stroke="#667145" stroke-width="1.5" stroke-dasharray="3 4"/>
+          <path d="M99 66h73m-73 12h43" stroke="#29213b" stroke-width="3" stroke-linecap="round"/>
+          <rect x="98" y="97" width="96" height="9" rx="4.5" fill="#c4d76c"/>
+          <rect x="98" y="97" width="58" height="9" rx="4.5" fill="#29213b"/>
+          <circle cx="242" cy="86" r="10" fill="none" stroke="#29213b" stroke-width="1.5"/>
+          <path d="M237 86h10m-5-5v10" stroke="#29213b" stroke-width="1.5" stroke-linecap="round"/>
+        </g>
+      </svg>
+    </header>
+    <section class="ledger-data" aria-label="Quota data">
+      <header class="ledger-toolbar">
+        <p class="ledger-cadence"><span aria-hidden="true"></span> Auto-refresh every 2 minutes</p>
+        <a class="ledger-refresh" id="refresh-quotas" href="{{ page_url }}">
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M20 10a8 8 0 1 0-1.4 6.5M20 4v6h-6"/>
+          </svg>
+          Refresh now
+        </a>
+      </header>
+      <p id="quota-refresh-error" class="ledger-error" role="alert"{% if not error %} hidden{% endif %}>Couldn’t refresh quotas.</p>
+      <div id="quota-snapshot" data-refresh-url="{{ page_url.include_query_params(fragment='true') }}">
+        {% include "reservation_quota_snapshot.html" %}
+      </div>
+    </section>
+  </main>
+</body>
+</html>
