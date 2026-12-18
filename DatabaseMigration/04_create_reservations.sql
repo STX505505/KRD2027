@@ -29,6 +29,7 @@ CREATE TABLE icare.reservations (
     pickup_id          BIGINT,                               -- food pickup slot, not a bus stop
 
     -- Travel
+    travel_snapshot  	 JSONB NOT NULL DEFAULT '{}'::jsonb,   -- {"name": ..., "shift": ...}
     travel_in_mode     TEXT,
     travel_out_mode    TEXT,
     bus_in_trip_code   TEXT,
