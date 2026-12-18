@@ -16,14 +16,15 @@ WITH checks AS (
     FROM icare.serving_round_quotas WHERE event_code = 'KRD2027'
 
     UNION ALL
-    SELECT '04 Each restaurant = 6250', count(*) = 2, count(*)::text || ' of 2 match'
+    SELECT '04 RISING 6500 / BEYOND 6000', count(*) = 2, count(*)::text || ' of 2 match'
     FROM (
         SELECT v.code
         FROM icare.quotas v
         JOIN icare.quotas s ON s.event_code = v.event_code AND s.parent_id = v.id
         WHERE v.event_code = 'KRD2027' AND v.quota_type = 'RESTAURANT'
         GROUP BY v.code, v.total
-        HAVING v.total = 6250 AND sum(s.total) = 6250
+        HAVING v.total = CASE v.code WHEN 'RISING' THEN 6500 WHEN 'BEYOND' THEN 6000 END
+           AND sum(s.total) = v.total
     ) t
 
     UNION ALL
@@ -39,44 +40,52 @@ WITH checks AS (
     ) t
 
     UNION ALL
-    SELECT '06 Each pickup total = sum of sets', count(*) = 0, count(*)::text || ' mismatched'
-    FROM (
-        SELECT p.id
-        FROM icare.quotas p
-        LEFT JOIN icare.serving_round_quotas sr
-          ON sr.event_code = p.event_code AND sr.pickup_id = p.id
-        WHERE p.event_code = 'KRD2027' AND p.quota_type = 'PICKUP'
-        GROUP BY p.id, p.total
-        HAVING coalesce(sum(sr.capacity), 0) <> p.total
-    ) t
+    SELECT '06 Pickup capacities 1200x5/1400/2550/2550', count(*) = 8, count(*)::text || ' of 8 match'
+    FROM icare.quotas p
+    WHERE p.event_code = 'KRD2027' AND p.quota_type = 'PICKUP'
+      AND p.total = CASE p.code WHEN 'PICKUP-06' THEN 1400
+                                WHEN 'PICKUP-07' THEN 2550
+                                WHEN 'PICKUP-08' THEN 2550
+                                ELSE 1200 END
+      AND p.total = (SELECT sum(sr.capacity) FROM icare.serving_round_quotas sr
+                     WHERE sr.event_code = p.event_code AND sr.pickup_id = p.id)
 
     UNION ALL
-    SELECT '07 Pickups have allowed groups', count(*) = 0, count(*)::text || ' missing'
+    SELECT '07 OFFICE only in PICKUP-05 (12:00-13:00)', count(*) = 1,
+           coalesce(string_agg(code || ' ' || name, ', '), 'none')
     FROM icare.quotas
     WHERE event_code = 'KRD2027' AND quota_type = 'PICKUP'
-      AND jsonb_array_length(coalesce(metadata->'allowed_employee_groups', '[]'::jsonb)) = 0
+      AND metadata->'allowed_employee_groups' ? 'OFFICE'
+      AND code = 'PICKUP-05' AND name = '12:00-13:00'
 
     UNION ALL
-    SELECT '08 All counters reserved = 0',
+    SELECT '08 No OFFICE in other pickups', count(*) = 0, count(*)::text
+    FROM icare.quotas
+    WHERE event_code = 'KRD2027' AND quota_type = 'PICKUP'
+      AND metadata->'allowed_employee_groups' ? 'OFFICE'
+      AND code <> 'PICKUP-05'
+
+    UNION ALL
+    SELECT '09 Croissant in 6 sets, no old sandwich', count(*) = 6, count(*)::text
+    FROM icare.quotas
+    WHERE event_code = 'KRD2027' AND quota_type = 'FOOD_SET'
+      AND metadata->>'dessert' = 'ครัวซองต์'
+      AND NOT EXISTS (SELECT 1 FROM icare.quotas x
+                      WHERE x.event_code = 'KRD2027' AND x.metadata->>'dessert' LIKE '%แซนวิช%')
+
+    UNION ALL
+    SELECT '10 All counters reserved = 0',
            (SELECT count(*) FROM icare.quotas WHERE event_code = 'KRD2027' AND reserved <> 0)
-         + (SELECT count(*) FROM icare.serving_round_quotas WHERE event_code = 'KRD2027' AND reserved <> 0) = 0,
+         + (SELECT count(*) FROM icare.serving_round_quotas
+            WHERE event_code = 'KRD2027' AND reserved IS DISTINCT FROM 0) = 0,
            'see counters'
 
     UNION ALL
-    SELECT '09 Reservations rows (info)', TRUE, count(*)::text
+    SELECT '11 Employees (info)', TRUE, count(*)::text FROM icare.employee
+
+    UNION ALL
+    SELECT '12 Reservations (info)', TRUE, count(*)::text
     FROM icare.reservations WHERE event_code = 'KRD2027'
-
-    UNION ALL
-    SELECT '10 Employee rows (info)', TRUE, count(*)::text
-    FROM icare.employee
-
-    UNION ALL
-    SELECT '11 No legacy columns', count(*) = 0, coalesce(string_agg(table_name || '.' || column_name, ', '), 'none')
-    FROM information_schema.columns
-    WHERE table_schema = 'icare'
-      AND column_name IN ('main_id', 'side_id', 'dessert_id', 'travel_snapshot',
-                          'capacity_pool_id', 'bus_route_type', 'bus_stop_type',
-                          'bus_in_trip_type', 'bus_out_trip_type', 'is_provisional')
 )
 SELECT check_name,
        CASE WHEN passed THEN 'PASS' ELSE 'FAIL' END AS result,

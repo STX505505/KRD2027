@@ -1,6 +1,6 @@
 -- =====================================================================
 -- KRD2027 | 03_create_serving_round_quotas.sql
--- Matches the CURRENT definition used by Backend (exported 18 Dec 2026).
+-- Matches the current definition (exported 18 Dec 2026).
 -- Safe mode: stops if the table already exists.
 -- =====================================================================
 BEGIN;
