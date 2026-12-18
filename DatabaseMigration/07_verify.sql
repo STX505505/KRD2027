@@ -68,7 +68,7 @@ WITH checks AS (
                   AND code = 'PICKUP-04'
                   AND metadata->'allowed_employee_groups' = '["C"]'::jsonb),
            count(*)::text || ' OFFICE pickups elsewhere; PICKUP-04 groups=' ||
-           coalesce((SELECT metadata->'allowed_employee_groups'::text FROM icare.quotas
+           coalesce((SELECT (metadata->'allowed_employee_groups')::text FROM icare.quotas
                      WHERE event_code = 'KRD2027' AND quota_type = 'PICKUP'
                        AND code = 'PICKUP-04'), 'missing')
     FROM icare.quotas
