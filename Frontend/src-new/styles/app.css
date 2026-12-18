@@ -366,6 +366,47 @@ p { margin: 0; }
 .confirm__point-icon { display: grid; place-items: center; flex: none; width: 40px; height: 40px; border-radius: var(--r-md); background: color-mix(in srgb, #f59f00 22%, transparent); font-size: 1.25rem; }
 .confirm__points mark { padding: 0 6px; border-radius: 6px; background: #ffd43b; color: #1b1f33; font-weight: 800; }
 
+/* ---- Music + outbound bus schedule (horizontal) ---- */
+.sched { position: relative; overflow: hidden; border-radius: var(--r-lg); color: #fff; background: radial-gradient(90% 70% at 100% 0%, rgba(176, 42, 115, .5), transparent 60%), radial-gradient(80% 70% at 0% 0%, rgba(7, 150, 170, .45), transparent 60%), linear-gradient(180deg, #0e1747, #0a1033); box-shadow: 0 16px 36px -16px rgba(58, 42, 143, .6); }
+.sched__head { display: flex; align-items: center; justify-content: space-between; gap: var(--sp-3); padding: var(--sp-4) var(--sp-4) var(--sp-2); }
+.sched__title { margin: 0; padding: var(--sp-4) var(--sp-4) var(--sp-2); font-size: 1rem; line-height: 1.3; }
+.sched__head .sched__title { padding: 0; }
+.sched__expand { flex: none; display: inline-flex; align-items: center; gap: 6px; min-height: 34px; padding: 0 12px; border: 1px solid rgba(255, 255, 255, .35); border-radius: var(--r-pill); background: rgba(255, 255, 255, .12); color: #fff; font-size: .78rem; font-weight: 700; cursor: pointer; }
+.sched__legend { display: flex; flex-wrap: wrap; gap: 6px 8px; padding: 0 var(--sp-4) var(--sp-2); }
+.sched__legend span { display: inline-flex; align-items: center; gap: 6px; padding: 3px 10px; border: 1px solid; border-radius: var(--r-pill); font-size: .72rem; font-weight: 700; white-space: nowrap; }
+.sched__legend img { height: 16px; width: auto; mix-blend-mode: lighten; }
+.sched__legend .is-show { color: #7fe8f4; border-color: rgba(127, 232, 244, .5); background: rgba(43, 212, 232, .1); }
+.sched__legend .is-bus { color: #ffd54a; border-color: rgba(255, 213, 74, .55); background: rgba(255, 213, 74, .1); }
+.sched__fit { position: relative; display: block; width: 100%; overflow: hidden; cursor: zoom-in; }
+.sched__fit:focus-visible { outline-offset: -3px; }
+.sched__hint { margin: 0; padding: var(--sp-1) 0 var(--sp-3); text-align: center; font-size: .75rem; font-weight: 600; color: #aab3d6; }
+.sched__canvas { position: relative; flex: none; }
+.sched__grid { position: absolute; top: 30px; bottom: 0; background-image: repeating-linear-gradient(90deg, rgba(255, 255, 255, .09) 0 1px, transparent 1px 100%); background-repeat: repeat-x; pointer-events: none; }
+.sched__axis { position: relative; height: 30px; margin-bottom: 10px; }
+.sched__axis b { position: absolute; top: 0; transform: translateX(-50%); padding: 3px 8px; border-radius: 8px; background: rgba(255, 255, 255, .08); color: #cdd5f5; font-family: var(--f-mono); font-size: .86rem; font-weight: 700; white-space: nowrap; }
+.sched__lane { position: relative; }
+.sched__lane--shows { height: 126px; }
+.sched__lane--buses { height: 96px; }
+.sched__show { position: absolute; top: 0; height: 100%; display: flex; flex-direction: column; justify-content: flex-start; padding: 8px 10px; overflow: hidden; border: 2px solid transparent; border-radius: 16px; background: linear-gradient(#10194f, #10194f) padding-box, linear-gradient(120deg, #2bd4e8, #8b4bd0) border-box; }
+.sched__show time { color: #7fe8f4; font-family: var(--f-mono); font-size: .88rem; font-weight: 800; white-space: nowrap; }
+.sched__show h4 { margin: auto 0 0; font-size: 1rem; font-weight: 700; line-height: 1.25; }
+.sched__show h4 span { display: block; }
+.sched__icon { display: block; align-self: flex-start; height: 30px; width: auto; margin: 0 0 2px -2px; mix-blend-mode: lighten; }
+.sched__rail { position: relative; height: 30px; }
+.sched__rail::before { content: ''; position: absolute; left: 0; right: 0; top: 14px; height: 3px; border-radius: 3px; background: linear-gradient(90deg, #2bd4e8, #8b4bd0 55%, #ff4fa3); box-shadow: 0 0 12px rgba(43, 212, 232, .7); }
+.sched__dot { position: absolute; top: 7px; width: 16px; height: 16px; transform: translateX(-50%); border: 3px solid #0a1033; border-radius: 50%; background: #ffd54a; box-shadow: 0 0 12px #ffd54a; }
+.sched__bus { position: absolute; top: 2px; width: 88px; transform: translateX(-50%); padding: 6px 4px 7px; border: 2px solid transparent; border-radius: 16px; text-align: center; background: linear-gradient(#2a2410, #1c1a14) padding-box, linear-gradient(120deg, #ffd54a, #ff9a3d) border-box; }
+.sched__bus.is-wide { width: 124px; }
+.sched__bus::before { content: ''; position: absolute; left: 50%; top: -12px; width: 2px; height: 10px; transform: translateX(-50%); background: #ffd54a; }
+.sched__bus b { display: flex; align-items: center; justify-content: center; gap: 4px; color: #ffd54a; font-family: var(--f-mono); font-size: 1.05rem; line-height: 1.1; }
+.sched__bus b img { height: 18px; width: auto; mix-blend-mode: lighten; }
+.sched__bus span { display: block; margin-top: 2px; font-size: .8rem; font-weight: 700; line-height: 1.25; }
+.sched__bus small { display: block; color: #e8d9a0; font-size: .66rem; font-weight: 600; }
+.sched-full { position: fixed; inset: 0; z-index: 200; overflow: hidden; background: #070c24; }
+.sched-full__stage { position: absolute; top: 0; left: 0; display: flex; align-items: flex-start; padding-top: 56px; box-sizing: border-box; transform-origin: 0 0; }
+.sched-full__close { position: fixed; z-index: 2; top: max(12px, env(safe-area-inset-top)); right: 12px; width: 44px; height: 44px; border: 0; border-radius: 50%; background: #fff; color: #0b1330; font-size: 1.75rem; line-height: 1; cursor: pointer; }
+.sched--full { overflow: visible; }
+
 .disclaimer__image { display: block; width: 100%; height: auto; border-radius: var(--r-lg); }
 
 /* ---- Pre-registration guide (4 step cards) ---- */
