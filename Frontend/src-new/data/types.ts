@@ -152,7 +152,7 @@ export interface LoginResult {
   employee: Employee;
   employeeSnapshot?: Record<string, string | undefined>;
   registrationStatus: RegistrationStatus;
-  registration?: Pick<Registration, 'reservationId' | 'travel' | 'routeId' | 'stopId' | 'inboundId' | 'outboundId' | 'vendorId' | 'vendorNameSnapshot' | 'vendorSetNameSnapshot' | 'foodSetId' | 'foodSetNameSnapshot' | 'mainNameSnapshot' | 'sideNameSnapshot' | 'dessertNameSnapshot' | 'pickupId' | 'pickupNameSnapshot' | 'pickupRoundId' | 'photoConsent' | 'qrToken' | 'confirmedAt'>;
+  registration?: Pick<Registration, 'reservationId' | 'travel' | 'routeId' | 'stopId' | 'inboundId' | 'outboundId' | 'vendorId' | 'vendorNameSnapshot' | 'vendorSetNameSnapshot' | 'foodSetId' | 'foodSetNameSnapshot' | 'mainNameSnapshot' | 'sideNameSnapshot' | 'dessertNameSnapshot' | 'pickupId' | 'pickupNameSnapshot' | 'pickupRoundId' | 'photoConsent' | 'couponStatuses' | 'qrToken' | 'confirmedAt'>;
   quotaSnapshot?: unknown;
   accessToken?: string;
 }
