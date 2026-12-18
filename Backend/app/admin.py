@@ -23,6 +23,7 @@ from fastapi.encoders import jsonable_encoder
 from fastapi.responses import HTMLResponse, JSONResponse, Response
 from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
+from pydantic import BaseModel, Field
 
 from app.database import RESERVATION_DATABASE_UNAVAILABLE, get_database
 from app.reservations import SELECTION_FIELDS, quota_ids, reserved_serving_round_keys
@@ -36,8 +37,19 @@ NO_STORE = {"Cache-Control": "no-store"}
 LOW_RATIO = 0.10  # Same "low capacity" threshold as the monitoring dashboard.
 FOOD_TYPES = ("FOOD_SET",)
 StatusFilter = Literal["ACTIVE", "CONFIRMED", "REDEEMED", "CANCELLED", "DECLINED"]
+CouponType = Literal["snack", "crispy", "fun"]
+COUPON_COLUMNS: dict[CouponType, str] = {
+    "snack": "snack_status",
+    "crispy": "crispy_status",
+    "fun": "fun_status",
+}
 QuotaIdQuery = Annotated[int | None, Query(gt=0, le=2**63 - 1)]
 EventQuery = Annotated[str | None, Query(min_length=1, max_length=64)]
+
+
+class ReleaseCouponRequest(BaseModel):
+    event_code: Annotated[str, Field(min_length=1, max_length=64)]
+    coupon: CouponType
 
 EVENTS_SQL = """
 SELECT event_code, count(*) AS quotas
@@ -64,7 +76,8 @@ HOLDINGS_SQL = """
 SELECT id, employee_gid, status, redeemed_at IS NOT NULL AS redeemed,
        restaurant_id, food_set_id, pickup_id,
        event_quotas_reserved, serving_rounds_reserved,
-       travel_in_mode, travel_out_mode, travel_snapshot, photo_consent, created_at
+       travel_in_mode, travel_out_mode, travel_snapshot, photo_consent, created_at,
+       snack_status, crispy_status, fun_status
 FROM reservations
 WHERE event_code = $1
 """
@@ -334,8 +347,14 @@ def summarize(event_code: str, events: list, quota_rows: list, round_rows: list,
     missing = Counter({key: count for key, count in round_held.items() if key not in known})
 
     status, by_day, travel_in, travel_out, bus, consent = Counter(), Counter(), Counter(), Counter(), Counter(), Counter()
+    coupon_counts: dict[str, Counter] = {key: Counter() for key in COUPON_COLUMNS}
+    coupon_any_released = {key: False for key in COUPON_COLUMNS}
     people = set()
     for row in holdings:
+        for key, col in COUPON_COLUMNS.items():
+            val = row.get(col)
+            if val in ("R", "Y"):
+                coupon_any_released[key] = True
         status["REDEEMED" if row["redeemed"] else row["status"]] += 1
         created = row["created_at"]
         if created is not None:
@@ -344,6 +363,10 @@ def summarize(event_code: str, events: list, quota_rows: list, round_rows: list,
         if row["status"] != "CONFIRMED":
             continue
         people.add(row["employee_gid"])
+        for key, col in COUPON_COLUMNS.items():
+            val = row.get(col)
+            bucket = "ready" if val == "R" else "redeemed" if val == "Y" else "closed"
+            coupon_counts[key][bucket] += 1
         travel_in[row["travel_in_mode"] or "UNKNOWN"] += 1
         travel_out[row["travel_out_mode"] or "UNKNOWN"] += 1
         consent[{True: "yes", False: "no"}.get(row["photo_consent"], "unknown")] += 1
@@ -352,6 +375,19 @@ def summarize(event_code: str, events: list, quota_rows: list, round_rows: list,
             trip = snapshot.get(direction) if isinstance(snapshot, dict) else None
             if isinstance(trip, dict) and trip.get("routeCode"):
                 bus[(direction, trip["routeCode"], trip.get("tripCode") or "")] += 1
+
+    confirmed_total = status["CONFIRMED"] + status["REDEEMED"]
+    coupons = {
+        key: {
+            "column": col,
+            "total": confirmed_total,
+            "closed": coupon_counts[key]["closed"],
+            "ready": coupon_counts[key]["ready"],
+            "redeemed": coupon_counts[key]["redeemed"],
+            "released": coupon_any_released[key],
+        }
+        for key, col in COUPON_COLUMNS.items()
+    }
 
     return {
         "event_code": event_code,
@@ -366,6 +402,7 @@ def summarize(event_code: str, events: list, quota_rows: list, round_rows: list,
             "by_day": sorted(by_day.items()),
             "photo_consent": dict(consent),
         },
+        "coupons": coupons,
         "travel": {
             "inbound": dict(travel_in.most_common()),
             "outbound": dict(travel_out.most_common()),
@@ -471,6 +508,38 @@ def setup_admin(app: FastAPI) -> None:
         (rows,) = await read_snapshot(pool, [(UNBOOKED_EMPLOYEES_SQL, (event_code,))])
         payload = unbooked_employees_to_csv(rows)
         return _csv_response(payload, "unbooked-employees", event_code)
+
+    @api.post("/coupons/release")
+    async def admin_release_coupon(admin: Admin, pool: Pool, body: ReleaseCouponRequest):
+        column = COUPON_COLUMNS[body.coupon]
+        check_sql = f"SELECT EXISTS (SELECT 1 FROM reservations WHERE event_code = $1 AND {column} IN ('R', 'Y'))"
+        update_sql = f"""
+        WITH updated AS (
+            UPDATE reservations
+            SET {column} = 'R', updated_at = now()
+            WHERE event_code = $1
+              AND status = 'CONFIRMED'
+              AND {column} IS NULL
+            RETURNING 1
+        )
+        SELECT count(*) FROM updated
+        """
+        try:
+            async with pool.acquire(timeout=5) as connection:
+                async with connection.transaction():
+                    await connection.execute("SET LOCAL statement_timeout = '10s'")
+                    already_released = await connection.fetchval(check_sql, body.event_code)
+                    if already_released:
+                        raise HTTPException(
+                            409,
+                            f"{column} already has records with status R or Y and cannot be released again",
+                        )
+                    updated = await connection.fetchval(update_sql, body.event_code)
+        except RESERVATION_DATABASE_UNAVAILABLE as exc:
+            logger.warning("Admin console database unavailable: %s", type(exc).__name__)
+            raise HTTPException(503, "Database is busy or unavailable", headers={"Retry-After": "2"}) from exc
+        logger.info("Admin %s released %s for %s (%s rows)", admin, column, body.event_code, updated)
+        return _no_store({"event_code": body.event_code, "coupon": body.coupon, "column": column, "updated": int(updated or 0)})
 
     app.include_router(page)
     app.include_router(api)

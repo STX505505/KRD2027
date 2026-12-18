@@ -7,7 +7,7 @@ from unittest.mock import AsyncMock, MagicMock, patch
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
-from app.admin import CSV_COLUMNS, UNBOOKED_CSV_COLUMNS, setup_admin
+from app.admin import CSV_COLUMNS, UNBOOKED_CSV_COLUMNS, setup_admin, summarize
 from app.session import issue_employee_token
 
 
@@ -48,6 +48,8 @@ class AdminTests(unittest.TestCase):
         band_html = body[band_start:band_end]
         self.assertIn('id="export-csv">↓ Download Bookings<', band_html)
         self.assertIn('id="export-unbooked-csv">↓ Download Unbooked<', band_html)
+        self.assertIn('data-tab="coupons"', body)
+        self.assertIn('id="view-coupons"', body)
 
     def test_export_csv_requires_admin_auth(self):
         unauth = self.client.get("/admin/api/reservations.csv?event_code=KRD2027")
@@ -158,6 +160,89 @@ class AdminTests(unittest.TestCase):
                 ["333333", "'=TEAM"],
             ],
         )
+
+    def test_summarize_includes_coupon_release_state(self):
+        holdings = [
+            {
+                "id": 1, "employee_gid": "1001", "status": "CONFIRMED", "redeemed": False,
+                "restaurant_id": 1, "food_set_id": 2, "pickup_id": 3,
+                "event_quotas_reserved": False, "serving_rounds_reserved": False,
+                "travel_in_mode": "SELF", "travel_out_mode": "SELF", "travel_snapshot": {},
+                "photo_consent": True, "created_at": datetime(2027, 3, 1, tzinfo=timezone.utc),
+                "snack_status": "R", "crispy_status": None, "fun_status": "Y",
+            },
+            {
+                "id": 2, "employee_gid": "1002", "status": "CONFIRMED", "redeemed": False,
+                "restaurant_id": 1, "food_set_id": 2, "pickup_id": 3,
+                "event_quotas_reserved": False, "serving_rounds_reserved": False,
+                "travel_in_mode": "SELF", "travel_out_mode": "SELF", "travel_snapshot": {},
+                "photo_consent": True, "created_at": datetime(2027, 3, 1, tzinfo=timezone.utc),
+                "snack_status": None, "crispy_status": None, "fun_status": "R",
+            },
+            {
+                "id": 3, "employee_gid": "1003", "status": "CANCELLED", "redeemed": False,
+                "restaurant_id": None, "food_set_id": None, "pickup_id": None,
+                "event_quotas_reserved": False, "serving_rounds_reserved": False,
+                "travel_in_mode": None, "travel_out_mode": None, "travel_snapshot": {},
+                "photo_consent": None, "created_at": datetime(2027, 3, 1, tzinfo=timezone.utc),
+                "snack_status": None, "crispy_status": None, "fun_status": None,
+            },
+        ]
+        summary = summarize("KRD2027", [{"event_code": "KRD2027", "quotas": 0}], [], [], holdings, {})
+        self.assertEqual(summary["coupons"]["snack"], {
+            "column": "snack_status", "total": 2, "closed": 1, "ready": 1, "redeemed": 0, "released": True,
+        })
+        self.assertEqual(summary["coupons"]["crispy"], {
+            "column": "crispy_status", "total": 2, "closed": 2, "ready": 0, "redeemed": 0, "released": False,
+        })
+        self.assertEqual(summary["coupons"]["fun"], {
+            "column": "fun_status", "total": 2, "closed": 0, "ready": 1, "redeemed": 1, "released": True,
+        })
+
+    def test_release_coupon_requires_admin_and_validates_coupon(self):
+        unauth = self.client.post("/admin/api/coupons/release", json={"event_code": "KRD2027", "coupon": "snack"})
+        self.assertEqual(unauth.status_code, 401)
+
+        forbidden = self.client.post(
+            "/admin/api/coupons/release",
+            json={"event_code": "KRD2027", "coupon": "snack"},
+            headers={"Authorization": f"Bearer {self.user_token}"},
+        )
+        self.assertEqual(forbidden.status_code, 403)
+
+        invalid = self.client.post(
+            "/admin/api/coupons/release",
+            json={"event_code": "KRD2027", "coupon": "invalid"},
+            headers={"Authorization": f"Bearer {self.admin_token}"},
+        )
+        self.assertEqual(invalid.status_code, 422)
+
+    def test_release_coupon_blocks_when_already_released(self):
+        self.connection.fetchval.return_value = True
+        response = self.client.post(
+            "/admin/api/coupons/release",
+            json={"event_code": "KRD2027", "coupon": "snack"},
+            headers={"Authorization": f"Bearer {self.admin_token}"},
+        )
+        self.assertEqual(response.status_code, 409)
+        self.assertEqual(self.connection.fetchval.await_count, 1)
+
+    def test_release_coupon_updates_confirmed_rows_to_r(self):
+        self.connection.fetchval.side_effect = [False, 42]
+        response = self.client.post(
+            "/admin/api/coupons/release",
+            json={"event_code": "KRD2027", "coupon": "crispy"},
+            headers={"Authorization": f"Bearer {self.admin_token}"},
+        )
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(
+            response.json(),
+            {"event_code": "KRD2027", "coupon": "crispy", "column": "crispy_status", "updated": 42},
+        )
+        self.assertEqual(self.connection.fetchval.await_count, 2)
+        update_sql = self.connection.fetchval.await_args_list[1].args[0]
+        self.assertIn("SET crispy_status = 'R'", update_sql)
+        self.assertIn("status = 'CONFIRMED'", update_sql)
 
 
 if __name__ == "__main__":

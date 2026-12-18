@@ -88,6 +88,20 @@ async function api(path, params = {}) {
   throw new ApiError(res.status, detail);
 }
 
+async function apiPost(path, payload) {
+  const res = await fetch(new URL(path, location.origin), {
+    method: "POST",
+    headers: { Authorization: `Bearer ${state.token}`, "Content-Type": "application/json" },
+    body: JSON.stringify(payload),
+    cache: "no-store",
+  });
+  if (res.ok) return res.json();
+  let detail = `Request failed (${res.status})`;
+  try { const body = await res.json(); if (typeof body.detail === "string") detail = body.detail; } catch { /* keep default */ }
+  if (res.status === 401) { signOut("Your session expired. Sign in again."); }
+  throw new ApiError(res.status, detail);
+}
+
 /* ---------- auth ---------- */
 function showLogin(message) {
   $("app").hidden = true;
@@ -192,6 +206,7 @@ function renderAll() {
   renderRounds();
   renderQuotas();
   renderTravel();
+  renderCoupons();
   if (state.tab === "reservations") loadReservations();
   if (searchFocused) {
     const el = document.querySelector("#view-quotas input[type=search]");
@@ -619,6 +634,88 @@ function renderTravel() {
       h("tbody", {}, t.bus.length ? t.bus.map((b) => h("tr", {}, h("td", {}, b.direction === "inbound" ? "In" : "Out"),
         h("td", {}, b.route_name, b.route_name !== b.route ? h("div", { class: "muted" }, b.route) : null), h("td", {}, h("code", {}, b.trip || "—")), h("td", { class: "num" }, fmt(b.count))))
         : h("tr", {}, h("td", { colspan: 4, class: "empty" }, "No company-bus riders."))))),
+  );
+}
+
+/* ---------- coupons control ---------- */
+const COUPON_META = [
+  { key: "snack", title: "Snack", subtitle: "ของว่างรองท้อง", column: "snack_status" },
+  { key: "crispy", title: "Crispy", subtitle: "ของว่างกรุบกรอบ", column: "crispy_status" },
+  { key: "fun", title: "Fun & Ice Cream", subtitle: "เกม & ไอศกรีม", column: "fun_status" },
+];
+
+async function releaseCoupon(meta, count, button) {
+  if (!state.event || !state.token) return;
+  const ok = window.confirm(
+    `Release "${meta.title}" (${meta.column} = 'R') for all ${fmt(count)} confirmed reservations in ${state.event}?\n\nOnce released, this action cannot be run again.`
+  );
+  if (!ok) return;
+  const label = button.textContent;
+  button.disabled = true;
+  button.textContent = "Releasing…";
+  try {
+    await apiPost("/admin/api/coupons/release", { event_code: state.event, coupon: meta.key });
+    $("fatal").hidden = true;
+    await loadSummary();
+  } catch (err) {
+    if (err.status !== 401) {
+      $("fatal").textContent = `Couldn't release ${meta.title}: ${err.message}`;
+      $("fatal").hidden = false;
+      $("fatal").scrollIntoView({ block: "nearest" });
+      button.disabled = false;
+      button.textContent = label;
+    }
+  }
+}
+
+function renderCoupons() {
+  const coupons = state.data.coupons || {};
+  const cards = COUPON_META.map((meta) => {
+    const info = coupons[meta.key] || { total: 0, closed: 0, ready: 0, redeemed: 0, released: false };
+    const locked = Boolean(info.released);
+    const empty = !locked && info.closed === 0;
+    const btn = h(
+      "button",
+      {
+        type: "button",
+        class: locked || empty ? "btn" : "btn primary",
+        disabled: locked || empty,
+        onclick: (e) => releaseCoupon(meta, info.closed, e.currentTarget),
+      },
+      locked ? "Already released (locked)" : empty ? "No confirmed bookings" : `Release to all (${fmt(info.closed)})`
+    );
+    return h(
+      "article",
+      { class: `card coupon-card${locked ? " dim" : ""}`, "aria-disabled": locked ? "true" : null },
+      h(
+        "div",
+        { class: "coupon-head" },
+        h("div", {}, h("h3", {}, meta.title), h("p", { class: "muted" }, meta.subtitle, " · ", h("code", {}, meta.column))),
+        h("span", { class: `badge ${locked ? "inactive" : "CONFIRMED"}` }, locked ? "Released" : "Not released")
+      ),
+      h(
+        "dl",
+        { class: "coupon-counts" },
+        h("div", {}, h("dt", {}, "Not open (NULL)"), h("dd", { class: "num" }, fmt(info.closed))),
+        h("div", {}, h("dt", {}, "Ready (R)"), h("dd", { class: "num" }, fmt(info.ready))),
+        h("div", {}, h("dt", {}, "Used (Y)"), h("dd", { class: "num" }, fmt(info.redeemed)))
+      ),
+      h(
+        "div",
+        { class: "coupon-actions" },
+        btn,
+        locked ? h("p", { class: "muted" }, "Dimmed & locked because records already have status R or Y.") : null
+      )
+    );
+  });
+  $("view-coupons").replaceChildren(
+    h(
+      "div",
+      { class: "side-head first" },
+      h("h3", {}, "Release coupons"),
+      h("span", { class: "muted" }, "Set status to R for all confirmed reservations at each coupon's scheduled release time")
+    ),
+    h("div", { class: "coupon-grid" }, cards)
   );
 }
 

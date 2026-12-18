@@ -298,6 +298,21 @@ table.data .usage .bar-track { margin-top: .35rem; }
 .hbar .bar-track { height: .7rem; }
 .hbar .bar-fill { background: var(--accent); }
 
+/* coupons control */
+.coupon-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(18rem, 100%), 1fr)); gap: 1rem; }
+.coupon-card { display: grid; gap: 1rem; align-content: start; }
+.coupon-card.dim { opacity: .55; background: var(--surface-2); }
+.coupon-head { display: flex; justify-content: space-between; align-items: start; gap: .75rem; }
+.coupon-head h3 { margin-bottom: .15rem; }
+.coupon-head p { font-size: .82rem; }
+.coupon-counts { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .5rem; padding: .7rem .8rem; border-radius: var(--radius-md); background: var(--surface-2); }
+.coupon-card.dim .coupon-counts { background: var(--surface); }
+.coupon-counts dt { font-size: .74rem; color: var(--muted); }
+.coupon-counts dd { font: 600 1.25rem var(--num); text-align: left; }
+.coupon-actions { display: grid; gap: .45rem; }
+.coupon-actions .btn { width: 100%; padding: .55rem .9rem; }
+.coupon-actions p { font-size: .78rem; }
+
 @media (max-width: 1360px) {
   .stats { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .stats .stat.wide { grid-column: 1 / -1; }
