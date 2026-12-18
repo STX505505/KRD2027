@@ -9,7 +9,7 @@ from uuid import uuid4
 
 import asyncpg
 from fastapi import APIRouter, Depends, HTTPException, Path, Query, Response
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 from app.catalog import EventCode
 from app.database import reservation_connection
@@ -216,11 +216,54 @@ class Coupon(BaseModel):
     redeemed_at: datetime | None
 
 
-class RedeemCoupon(BaseModel):
+ExtraCouponType = Literal["fill", "crisp", "game"]
+EXTRA_COUPONS: dict[ExtraCouponType, tuple[str, str, str]] = {
+    "fill": ("117", "snack_status", "snack_redeemed_at"),
+    "crisp": ("118", "crispy_status", "crispy_redeemed_at"),
+    "game": ("119", "fun_status", "fun_redeemed_at"),
+}
+
+
+class RedeemChoice(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
+    id: QuotaId
+    name: str | None = None
+
+
+class RedeemMainCoupon(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    id: QuotaId
     employee_gid: Annotated[str, Field(pattern=GID_PATTERN)]
-    coupon_token: Annotated[str, Field(min_length=1, max_length=256)]
+    restaurant: RedeemChoice
+    food_set: RedeemChoice
+    pickup: RedeemChoice
+
+
+class ExtraCouponRef(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    type: ExtraCouponType
+    code: Annotated[str, Field(min_length=1, max_length=32)]
+
+    @model_validator(mode="after")
+    def validate_code(self) -> "ExtraCouponRef":
+        expected_code = EXTRA_COUPONS[self.type][0]
+        if self.code != expected_code:
+            raise ValueError(f"Invalid code for coupon type '{self.type}'")
+        return self
+
+
+class RedeemExtraCoupon(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    id: QuotaId
+    employee_gid: Annotated[str, Field(pattern=GID_PATTERN)]
+    coupon: ExtraCouponRef
+
+
+RedeemCoupon = RedeemMainCoupon | RedeemExtraCoupon
 
 
 def reservation_travel(
@@ -614,32 +657,60 @@ async def cancel_reservation(
     return Response(status_code=204)
 
 
-@coupon_router.post("/redeem", response_model=Coupon)
+@coupon_router.post("/redeem", response_model=Reservation)
 async def redeem_coupon(
-    coupon: RedeemCoupon, event_code: EventCode, employee: Employee, connection: Database,
+    coupon: RedeemCoupon, event_code: EventCode, _employee: Employee, connection: Database,
 ):
-    require_matching_gid(coupon.employee_gid, employee)
+    target_gid = coupon.employee_gid.lower()
     async with write_transaction(connection):
         existing = await connection.fetchrow(
             """
-            SELECT id, status, redeemed_at
+            SELECT id, employee_gid, status, redeemed_at,
+                   restaurant_id, food_set_id, pickup_id,
+                   snack_status, crispy_status, fun_status
             FROM reservations
-            WHERE event_code = $1 AND employee_gid = $2 AND coupon_token::text = $3
+            WHERE event_code = $1 AND LOWER(employee_gid) = $2 AND id = $3
             FOR UPDATE
             """,
-            event_code, employee, coupon.coupon_token,
+            event_code, target_gid, coupon.id,
         )
         if existing is None:
-            raise HTTPException(404, "Coupon not found")
-        require_confirmed(existing)
-        row = await connection.fetchrow(
-            """
-            UPDATE reservations
-            SET redeemed_at = now(), version = version + 1, updated_at = now()
-            WHERE id = $1
-            RETURNING id AS reservation_id, employee_gid, coupon_token::text AS coupon_token,
-                      'REDEEMED' AS status, redeemed_at
-            """,
-            existing["id"],
-        )
-        return dict(row)
+            raise HTTPException(404, "Reservation not found")
+
+        if isinstance(coupon, RedeemMainCoupon):
+            require_confirmed(existing)
+            if (
+                existing["restaurant_id"] != coupon.restaurant.id
+                or existing["food_set_id"] != coupon.food_set.id
+                or existing["pickup_id"] != coupon.pickup.id
+            ):
+                raise HTTPException(409, "Reservation details do not match")
+            await connection.execute(
+                """
+                UPDATE reservations
+                SET redeemed_at = now(), version = version + 1, updated_at = now()
+                WHERE id = $1
+                """,
+                existing["id"],
+            )
+        else:
+            if existing["status"] == "DECLINED":
+                raise HTTPException(409, "Reservation was declined")
+            if existing["status"] != "CONFIRMED":
+                raise HTTPException(409, "Reservation is cancelled")
+            _, status_col, redeemed_col = EXTRA_COUPONS[coupon.coupon.type]
+            current_status = existing[status_col]
+            if current_status == "Y":
+                raise HTTPException(409, "Coupon already redeemed")
+            if current_status != "R":
+                raise HTTPException(409, "Coupon is not open for redemption yet")
+            await connection.execute(
+                f"""
+                UPDATE reservations
+                SET {status_col} = 'Y', {redeemed_col} = now(),
+                    version = version + 1, updated_at = now()
+                WHERE id = $1
+                """,
+                existing["id"],
+            )
+        return await read_reservation(connection, event_code, existing["employee_gid"])

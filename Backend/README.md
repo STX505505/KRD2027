@@ -178,7 +178,7 @@ determine employee identity or permissions.
 | `PUT /api/reservations/{id}` | `200` with replaced selections. Concurrent edits are serialized; the last successful edit wins. |
 | `DELETE /api/reservations/{id}` | `204` after cancellation, including repeat cancellations by the owner. A redeemed booking cannot be cancelled. |
 | `GET /api/reservations/me/coupon` | `200` with the employee's coupon and redemption status; `404` when no coupon exists. Pass `employee_gid` in the query. |
-| `POST /api/coupons/redeem` | `200` with the redeemed coupon. Send `{"employee_gid":"YOUR_GID","coupon_token":"TOKEN"}` as JSON. |
+| `POST /api/coupons/redeem` | `200` with the updated reservation. Accepts the main meal QR payload (`id`, `employee_gid`, `restaurant`, `food_set`, `pickup`) or an extra coupon payload (`id`, `employee_gid`, `coupon: {type, code}` for `fill`/`117`, `crisp`/`118`, or `game`/`119`). |
 
 An unknown or non-owned reservation ID returns `404`, sold-out quotas or
 non-editable reservations return `409`, and invalid selections return `422`.
@@ -190,11 +190,13 @@ All counter changes and the reservation write commit together.
 Redemption leaves counters unchanged.
 Other writers that update multiple quotas must lock in ID order.
 
-Both coupon endpoints require the employee's bearer token and `event_code`
-query parameter. They return `reservation_id`, `employee_gid`, `coupon_token`,
-`status`, and `redeemed_at` (`null` before redemption). Only the owner can
-redeem; the endpoint returns `404` for a coupon not found for that employee
-and event, `409` for cancelled or already-redeemed coupons.
+`GET /api/reservations/me/coupon` requires the owner's bearer token and
+`event_code` query parameter, returning `reservation_id`, `employee_gid`,
+`coupon_token`, `status`, and `redeemed_at` (`null` before redemption).
+`POST /api/coupons/redeem` accepts any valid bearer token (e.g. a scanner
+account) with `event_code` and returns the updated reservation (`404` if not
+found, `409` if cancelled, declined, mismatched, not yet released, or already
+redeemed).
 
 ### Reservation CLI
 

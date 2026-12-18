@@ -127,13 +127,163 @@ class ReservationAPITests(unittest.TestCase):
                 self.assertEqual(response.status_code, code)
         self.connection.fetchrow.assert_not_awaited()
 
-    def test_redemption_rejects_another_employee_gid(self):
+    def _tx(self):
+        tx = MagicMock()
+        tx.__aenter__ = AsyncMock(return_value=None)
+        tx.__aexit__ = AsyncMock(return_value=False)
+        self.connection.transaction = MagicMock(return_value=tx)
+
+    def _reservation_row(self, **overrides):
+        now = datetime(2026, 12, 18, 8, 15, tzinfo=timezone.utc)
+        row = {
+            "id": 1, "event_code": "EVENT", "employee_gid": "505505", "employee_snapshot": "{}",
+            "status": "CONFIRMED", "redeemed_at": None,
+            "snack_status": None, "snack_redeemed_at": None,
+            "crispy_status": None, "crispy_redeemed_at": None,
+            "fun_status": None, "fun_redeemed_at": None,
+            "travel_in_mode": "SELF", "travel_out_mode": "SELF", "travel_snapshot": "{}",
+            "photo_consent": None,
+            "version": 2, "created_at": now, "updated_at": now,
+            "restaurant": json.dumps({"id": 1, "name": "Rising Together"}),
+            "food_set": json.dumps({"id": 15, "name": "SET G1"}),
+            "pickup": json.dumps({"id": 31, "name": "12:30-13:30"}),
+        }
+        row.update(overrides)
+        return row
+
+    def test_redeem_main_coupon_allows_any_authenticated_user(self):
+        self._tx()
+        redeemed_at = datetime(2026, 12, 18, 8, 15, tzinfo=timezone.utc)
+        self.connection.fetchrow.side_effect = [
+            {
+                "id": 1, "employee_gid": "505505", "status": "CONFIRMED", "redeemed_at": None,
+                "restaurant_id": 1, "food_set_id": 15, "pickup_id": 31,
+                "snack_status": None, "crispy_status": None, "fun_status": None,
+            },
+            self._reservation_row(status="REDEEMED", redeemed_at=redeemed_at),
+        ]
+        payload = {
+            "id": 1,
+            "employee_gid": "505505",
+            "restaurant": {"id": 1, "name": "Rising Together"},
+            "food_set": {"id": 15, "name": "SET G1"},
+            "pickup": {"id": 31, "name": "12:30-13:30"},
+        }
         response = self.client.post(
-            "/api/coupons/redeem", params=EVENT, headers=bearer("alice"),
-            json={"employee_gid": "bob", "coupon_token": "test"},
+            "/api/coupons/redeem", params=EVENT, headers=bearer("scanner"), json=payload,
         )
-        self.assertEqual(response.status_code, 403)
-        self.connection.fetchrow.assert_not_awaited()
+        self.assertEqual(response.status_code, 200, response.text)
+        body = response.json()
+        self.assertEqual(body["id"], 1)
+        self.assertEqual(body["employee_gid"], "505505")
+        self.assertEqual(body["status"], "REDEEMED")
+        self.assertEqual(body["redeemed_at"], "2026-12-18T08:15:00Z")
+        update_sql = self.connection.execute.await_args_list[-1].args[0]
+        self.assertIn("SET redeemed_at = now()", update_sql)
+
+    def test_redeem_main_coupon_rejects_mismatched_selection(self):
+        self._tx()
+        self.connection.fetchrow.return_value = {
+            "id": 1, "employee_gid": "505505", "status": "CONFIRMED", "redeemed_at": None,
+            "restaurant_id": 1, "food_set_id": 99, "pickup_id": 31,
+            "snack_status": None, "crispy_status": None, "fun_status": None,
+        }
+        payload = {
+            "id": 1,
+            "employee_gid": "505505",
+            "restaurant": {"id": 1, "name": "Rising Together"},
+            "food_set": {"id": 15, "name": "SET G1"},
+            "pickup": {"id": 31, "name": "12:30-13:30"},
+        }
+        response = self.client.post(
+            "/api/coupons/redeem", params=EVENT, headers=bearer("scanner"), json=payload,
+        )
+        self.assertEqual(response.status_code, 409)
+        self.assertEqual(response.json()["detail"], "Reservation details do not match")
+
+    def test_redeem_extra_coupons_update_expected_columns(self):
+        redeemed_at = datetime(2026, 12, 18, 8, 15, tzinfo=timezone.utc)
+        cases = (
+            ("fill", "117", "snack_status", "snack_redeemed_at"),
+            ("crisp", "118", "crispy_status", "crispy_redeemed_at"),
+            ("game", "119", "fun_status", "fun_redeemed_at"),
+        )
+        for coupon_type, code, status_col, redeemed_col in cases:
+            with self.subTest(coupon_type=coupon_type):
+                self._tx()
+                self.connection.execute.reset_mock()
+                self.connection.fetchrow.side_effect = [
+                    {
+                        "id": 1, "employee_gid": "505505", "status": "CONFIRMED",
+                        "redeemed_at": redeemed_at,
+                        "restaurant_id": 1, "food_set_id": 15, "pickup_id": 31,
+                        "snack_status": "R", "crispy_status": "R", "fun_status": "R",
+                    },
+                    self._reservation_row(
+                        status="REDEEMED",
+                        redeemed_at=redeemed_at,
+                        **{status_col: "Y", redeemed_col: redeemed_at},
+                    ),
+                ]
+                response = self.client.post(
+                    "/api/coupons/redeem",
+                    params=EVENT,
+                    headers=bearer("scanner"),
+                    json={"id": 1, "employee_gid": "505505", "coupon": {"type": coupon_type, "code": code}},
+                )
+                self.assertEqual(response.status_code, 200, response.text)
+                body = response.json()
+                self.assertEqual(body[status_col], "Y")
+                self.assertEqual(body[redeemed_col], "2026-12-18T08:15:00Z")
+                update_sql = self.connection.execute.await_args_list[-1].args[0]
+                self.assertIn(f"SET {status_col} = 'Y', {redeemed_col} = now()", update_sql)
+
+    def test_redeem_extra_coupon_rejects_closed_or_already_used_or_invalid_code(self):
+        # Closed (NULL) -> 409
+        self._tx()
+        self.connection.fetchrow.return_value = {
+            "id": 1, "employee_gid": "505505", "status": "CONFIRMED", "redeemed_at": None,
+            "restaurant_id": 1, "food_set_id": 15, "pickup_id": 31,
+            "snack_status": None, "crispy_status": None, "fun_status": None,
+        }
+        closed = self.client.post(
+            "/api/coupons/redeem", params=EVENT, headers=bearer("scanner"),
+            json={"id": 1, "employee_gid": "505505", "coupon": {"type": "fill", "code": "117"}},
+        )
+        self.assertEqual(closed.status_code, 409)
+
+        # Already redeemed (Y) -> 409
+        self.connection.fetchrow.return_value = {
+            "id": 1, "employee_gid": "505505", "status": "CONFIRMED", "redeemed_at": None,
+            "restaurant_id": 1, "food_set_id": 15, "pickup_id": 31,
+            "snack_status": "Y", "crispy_status": None, "fun_status": None,
+        }
+        used = self.client.post(
+            "/api/coupons/redeem", params=EVENT, headers=bearer("scanner"),
+            json={"id": 1, "employee_gid": "505505", "coupon": {"type": "fill", "code": "117"}},
+        )
+        self.assertEqual(used.status_code, 409)
+
+        # Wrong code for type -> 422
+        bad_code = self.client.post(
+            "/api/coupons/redeem", params=EVENT, headers=bearer("scanner"),
+            json={"id": 1, "employee_gid": "505505", "coupon": {"type": "fill", "code": "118"}},
+        )
+        self.assertEqual(bad_code.status_code, 422)
+
+        # Legacy coupon_token payload -> 422
+        legacy = self.client.post(
+            "/api/coupons/redeem", params=EVENT, headers=bearer("scanner"),
+            json={"employee_gid": "505505", "coupon_token": "test"},
+        )
+        self.assertEqual(legacy.status_code, 422)
+
+        # Missing auth -> 401
+        unauth = self.client.post(
+            "/api/coupons/redeem", params=EVENT,
+            json={"id": 1, "employee_gid": "505505", "coupon": {"type": "fill", "code": "117"}},
+        )
+        self.assertEqual(unauth.status_code, 401)
 
     def test_cancel_blocked_when_previous_cancelled_reservation_exists(self):
         tx = MagicMock()
@@ -407,32 +557,66 @@ class ReservationPostgresTests(unittest.IsolatedAsyncioTestCase):
             f"{URL}/me/coupon", params={**EVENT, "employee_gid": employee}, headers=bearer(employee),
         )
 
-    async def redeem(self, employee, token):
+    async def redeem_main(self, reservation, *, actor="scanner"):
+        payload = {
+            "id": reservation["id"],
+            "employee_gid": reservation["employee_gid"],
+            "restaurant": reservation["restaurant"],
+            "food_set": reservation["food_set"],
+            "pickup": reservation["pickup"],
+        }
         return await self.client.post(
-            "/api/coupons/redeem", params=EVENT, headers=bearer(employee),
-            json={"employee_gid": employee, "coupon_token": token},
+            "/api/coupons/redeem", params=EVENT, headers=bearer(actor), json=payload,
         )
 
-    async def test_coupon_is_owner_only_and_redeems_once(self):
+    async def redeem_extra(self, reservation, coupon_type, code, *, actor="scanner"):
+        payload = {
+            "id": reservation["id"],
+            "employee_gid": reservation["employee_gid"],
+            "coupon": {"type": coupon_type, "code": code},
+        }
+        return await self.client.post(
+            "/api/coupons/redeem", params=EVENT, headers=bearer(actor), json=payload,
+        )
+
+    async def test_coupon_redeems_once_for_main_and_extra_coupons(self):
         self.assertEqual((await self.coupon("alice")).status_code, 404)
-        created = await self.request("POST", "alice", json=SELECTION)
-        id, token = created.json()["id"], created.json()["coupon_token"]
+        created = (await self.request("POST", "alice", json=SELECTION)).json()
+        id, token = created["id"], created["coupon_token"]
         coupon = await self.coupon("alice")
         self.assertEqual(coupon.status_code, 200)
         self.assertEqual(coupon.json(), {
             "reservation_id": id, "employee_gid": "alice", "coupon_token": token,
             "status": "CONFIRMED", "redeemed_at": None,
         })
-        self.assertEqual((await self.redeem("bob", token)).status_code, 404)
+        wrong_gid = {**created, "employee_gid": "bob"}
+        self.assertEqual((await self.redeem_main(wrong_gid)).status_code, 404)
 
-        attempts = await asyncio.gather(*(self.redeem("alice", token) for _ in range(3)))
+        attempts = await asyncio.gather(*(self.redeem_main(created) for _ in range(3)))
         self.assertEqual(sorted(response.status_code for response in attempts), [200, 409, 409])
         redeemed = next(response.json() for response in attempts if response.status_code == 200)
         self.assertEqual(redeemed["status"], "REDEEMED")
         self.assertIsNotNone(redeemed["redeemed_at"])
-        self.assertEqual((await self.coupon("alice")).json(), redeemed)
+        self.assertEqual((await self.coupon("alice")).json()["status"], "REDEEMED")
         self.assertEqual((await self.request("DELETE", "alice", id)).status_code, 409)
         self.assertEqual(await self.counters(), [1, 1, 1, 0, 0, 0, 0])
+
+        # Extra coupons: closed until released to 'R', then redeem once each.
+        self.assertEqual((await self.redeem_extra(created, "fill", "117")).status_code, 409)
+        await self.admin.execute(
+            "UPDATE reservations SET snack_status = 'R', crispy_status = 'R', fun_status = 'R' WHERE id = $1",
+            id,
+        )
+        for coupon_type, code, status_col, redeemed_col in (
+            ("fill", "117", "snack_status", "snack_redeemed_at"),
+            ("crisp", "118", "crispy_status", "crispy_redeemed_at"),
+            ("game", "119", "fun_status", "fun_redeemed_at"),
+        ):
+            first = await self.redeem_extra(created, coupon_type, code)
+            self.assertEqual(first.status_code, 200, first.text)
+            self.assertEqual(first.json()[status_col], "Y")
+            self.assertIsNotNone(first.json()[redeemed_col])
+            self.assertEqual((await self.redeem_extra(created, coupon_type, code)).status_code, 409)
 
     async def test_existing_event_schema_supports_reservation_and_redemption(self):
         await self.admin.execute("""
@@ -477,8 +661,8 @@ class ReservationPostgresTests(unittest.IsolatedAsyncioTestCase):
         travel = await self.admin.fetchrow("SELECT travel_in_mode, travel_out_mode FROM reservations")
         self.assertEqual(tuple(travel), ("COMPANY_BUS", "SELF"))
 
-        self.assertEqual((await self.redeem("alice", "bad-token")).status_code, 404)
-        redeemed = await self.redeem("alice", token)
+        self.assertEqual((await self.redeem_main({**changed.json(), "id": 999999})).status_code, 404)
+        redeemed = await self.redeem_main(changed.json())
         self.assertEqual(redeemed.status_code, 200, redeemed.text)
         self.assertEqual(redeemed.json()["status"], "REDEEMED")
         fetched = (await self.request("GET", "alice")).json()
@@ -531,7 +715,7 @@ class ReservationPostgresTests(unittest.IsolatedAsyncioTestCase):
         created = await self.request("POST", "alice", json=SELECTION)
         cancel, redeem = await asyncio.gather(
             self.request("DELETE", "alice", created.json()["id"]),
-            self.redeem("alice", created.json()["coupon_token"]),
+            self.redeem_main(created.json()),
         )
         if cancel.status_code == 204:
             self.assertEqual(redeem.status_code, 409)
@@ -603,7 +787,7 @@ class ReservationPostgresTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(coupon.json()["coupon_token"], second_token)
 
         # Old cancelled coupon cannot be redeemed.
-        self.assertEqual((await self.redeem("alice", first_token)).status_code, 409)
+        self.assertEqual((await self.redeem_main(first.json())).status_code, 409)
 
         # Cancelling the re-booked reservation is blocked because a CANCELLED row already exists.
         blocked = await self.request("DELETE", "alice", second_id)
