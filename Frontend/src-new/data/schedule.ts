@@ -41,8 +41,7 @@ export const EVENT_SHOWS: EventShow[] = [
 export const SPECIAL_OUTBOUND_BUS = { time: '14:20', labelTh: 'รอบพนักงานตั้งครรภ์', labelEn: 'Pregnant employees' };
 
 export const PICKUP_SLOTS: PickupSlot[] = [
-  { id: 'OFFICE-1', group: 'OFFICE', time: '11:30–12:30' },
-  { id: 'OFFICE-2', group: 'OFFICE', time: '12:30–13:30' },
+  { id: 'OFFICE-1', group: 'OFFICE', time: '12:00–13:00' },
   { id: 'C-1', group: 'C', time: '08:30–09:30' },
   { id: 'C-2', group: 'C', time: '09:30–10:30' },
   { id: 'C-3', group: 'C', time: '10:30–11:30' },

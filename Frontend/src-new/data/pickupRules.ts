@@ -2,7 +2,7 @@ import type { PickupGroup, ShiftCode } from './types';
 import { PICKUP_SLOTS, pickupGroupOf, pickupSlotById } from './schedule';
 
 export type PickupRoundId =
-  | 'OFFICE-1' | 'OFFICE-2'
+  | 'OFFICE-1'
   | 'C-1' | 'C-2' | 'C-3' | 'C-4'
   | 'AB-1' | 'AB-2' | 'AB-3';
 export type PickupMode = 'assigned' | 'choose';
@@ -17,7 +17,6 @@ export type MockPickupAvailability = Record<PickupRoundId, RoundCapacity>;
 /** Fallback availability when live quota snapshot is not present. */
 export const MOCK_PICKUP_AVAILABILITY: MockPickupAvailability = {
   'OFFICE-1': { capacity: 2004, usedCount: 0 },
-  'OFFICE-2': { capacity: 2004, usedCount: 0 },
   'C-1': { capacity: 2004, usedCount: 0 },
   'C-2': { capacity: 2004, usedCount: 0 },
   'C-3': { capacity: 2004, usedCount: 0 },
@@ -28,7 +27,7 @@ export const MOCK_PICKUP_AVAILABILITY: MockPickupAvailability = {
 };
 
 const GROUP_ROUNDS: Record<PickupGroup, PickupRoundId[]> = {
-  OFFICE: ['OFFICE-1', 'OFFICE-2'],
+  OFFICE: ['OFFICE-1'],
   C: ['C-1', 'C-2', 'C-3', 'C-4'],
   AB: ['AB-1', 'AB-2', 'AB-3'],
 };
@@ -41,7 +40,6 @@ function normalizeTimeName(value: string): string {
 export function pickupAvailabilityFromQuotaSnapshot(snapshot: unknown): MockPickupAvailability {
   const result: MockPickupAvailability = {
     'OFFICE-1': { ...MOCK_PICKUP_AVAILABILITY['OFFICE-1'] },
-    'OFFICE-2': { ...MOCK_PICKUP_AVAILABILITY['OFFICE-2'] },
     'C-1': { ...MOCK_PICKUP_AVAILABILITY['C-1'] },
     'C-2': { ...MOCK_PICKUP_AVAILABILITY['C-2'] },
     'C-3': { ...MOCK_PICKUP_AVAILABILITY['C-3'] },
