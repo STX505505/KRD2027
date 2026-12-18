@@ -147,6 +147,21 @@ CSV_COLUMNS = (
     "updated_at",
 )
 
+UNBOOKED_EMPLOYEES_SQL = """
+SELECT e.gid, e.team
+FROM employee AS e
+WHERE NOT EXISTS (
+    SELECT 1
+    FROM reservations AS r
+    WHERE r.event_code = $1
+      AND LOWER(r.employee_gid) = LOWER(e.gid)
+      AND r.status = 'CONFIRMED'
+)
+ORDER BY e.team NULLS LAST, e.gid ASC
+"""
+
+UNBOOKED_CSV_COLUMNS = ("gid", "team")
+
 
 # --------------------------------------------------------------------------- access
 
@@ -385,13 +400,19 @@ def setup_admin(app: FastAPI) -> None:
     @page.get("", response_class=HTMLResponse)
     async def admin_page(request: Request):
         # Static shell only; data is fetched with the admin's bearer token.
+        static_dir = APP_DIR / "admin_static"
+        asset_v = max(
+            int((static_dir / name).stat().st_mtime)
+            for name in ("admin.js", "admin.css")
+            if (static_dir / name).exists()
+        )
         headers = {
             **NO_STORE,
             "Content-Security-Policy": "default-src 'self'; img-src 'self' data:; frame-ancestors 'none'",
             "X-Content-Type-Options": "nosniff",
             "Referrer-Policy": "no-referrer",
         }
-        return templates.TemplateResponse(request, "admin.html", {}, headers=headers)
+        return templates.TemplateResponse(request, "admin.html", {"asset_v": asset_v}, headers=headers)
 
     @api.get("/whoami")
     async def whoami(admin: Admin):
@@ -439,19 +460,42 @@ def setup_admin(app: FastAPI) -> None:
     ):
         (rows,) = await read_snapshot(pool, [(RESERVATIONS_EXPORT_SQL, (event_code, status))])
         payload = reservations_to_csv(rows)
-        safe_event = re.sub(r"[^A-Za-z0-9._-]", "_", event_code)
-        stamp = datetime.now(LOCAL_TZ).strftime("%Y%m%d")
-        filename = f"reservations-{safe_event}-{stamp}.csv"
-        headers = {
-            **NO_STORE,
-            "Content-Disposition": f'attachment; filename="{filename}"',
-            "X-Content-Type-Options": "nosniff",
-        }
-        return Response(content=payload.encode("utf-8-sig"), media_type="text/csv; charset=utf-8", headers=headers)
+        return _csv_response(payload, "reservations", event_code)
+
+    @api.get("/unbooked-employees.csv")
+    async def admin_unbooked_employees_csv(
+        admin: Admin,
+        pool: Pool,
+        event_code: Annotated[str, Query(min_length=1, max_length=64)],
+    ):
+        (rows,) = await read_snapshot(pool, [(UNBOOKED_EMPLOYEES_SQL, (event_code,))])
+        payload = unbooked_employees_to_csv(rows)
+        return _csv_response(payload, "unbooked-employees", event_code)
 
     app.include_router(page)
     app.include_router(api)
     app.mount("/admin/assets", StaticFiles(directory=APP_DIR / "admin_static"), name="admin_assets")
+
+
+def _csv_response(payload: str, prefix: str, event_code: str) -> Response:
+    safe_event = re.sub(r"[^A-Za-z0-9._-]", "_", event_code)
+    stamp = datetime.now(LOCAL_TZ).strftime("%Y%m%d")
+    filename = f"{prefix}-{safe_event}-{stamp}.csv"
+    headers = {
+        **NO_STORE,
+        "Content-Disposition": f'attachment; filename="{filename}"',
+        "X-Content-Type-Options": "nosniff",
+    }
+    return Response(content=payload.encode("utf-8-sig"), media_type="text/csv; charset=utf-8", headers=headers)
+
+
+def unbooked_employees_to_csv(rows: list) -> str:
+    buffer = io.StringIO(newline="")
+    writer = csv.writer(buffer)
+    writer.writerow(UNBOOKED_CSV_COLUMNS)
+    for row in rows:
+        writer.writerow([_csv_cell(row["gid"]), _csv_cell(row["team"])])
+    return buffer.getvalue()
 
 
 def _csv_cell(value: Any) -> Any:

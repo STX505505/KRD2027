@@ -623,15 +623,15 @@ function renderTravel() {
 }
 
 /* ---------- tabs & wiring ---------- */
-async function downloadReservationsCsv() {
-  if (!state.event || !state.token) return;
-  const button = $("export-csv");
+async function downloadCsv(button, path, fallbackPrefix) {
+  const eventCode = state.event || $("event").value;
+  if (!eventCode || !state.token) return;
   const label = button.textContent;
   button.disabled = true;
   button.textContent = "Downloading…";
   try {
-    const url = new URL("/admin/api/reservations.csv", location.origin);
-    url.searchParams.set("event_code", state.event);
+    const url = new URL(path, location.origin);
+    url.searchParams.set("event_code", eventCode);
     const res = await fetch(url, { headers: { Authorization: `Bearer ${state.token}` }, cache: "no-store" });
     if (!res.ok) {
       let detail = `Request failed (${res.status})`;
@@ -641,7 +641,7 @@ async function downloadReservationsCsv() {
     }
     const disposition = res.headers.get("Content-Disposition") || "";
     const match = disposition.match(/filename="([^"]+)"/);
-    const filename = match ? match[1] : `reservations-${state.event}.csv`;
+    const filename = match ? match[1] : `${fallbackPrefix}-${eventCode}.csv`;
     const blob = await res.blob();
     const href = URL.createObjectURL(blob);
     const link = h("a", { href, download: filename });
@@ -654,6 +654,7 @@ async function downloadReservationsCsv() {
     if (err.status !== 401) {
       $("fatal").textContent = `Couldn't download CSV: ${err.message}`;
       $("fatal").hidden = false;
+      $("fatal").scrollIntoView({ block: "nearest" });
     }
   } finally {
     button.disabled = false;
@@ -670,6 +671,7 @@ function selectTab(tab) {
   }
   for (const v of document.querySelectorAll(".view")) v.hidden = v.dataset.view !== tab;
   $("export-csv").hidden = tab !== "restaurants";
+  $("export-unbooked-csv").hidden = tab !== "restaurants";
   if (tab === "reservations") loadReservations();
   const view = document.querySelector(`.view[data-view="${tab}"]`);
   const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches; // prefers-reduced-motion
@@ -699,7 +701,8 @@ for (const b of tabButtons) {
   });
 }
 $("refresh").addEventListener("click", loadSummary);
-$("export-csv").addEventListener("click", downloadReservationsCsv);
+$("export-csv").addEventListener("click", () => downloadCsv($("export-csv"), "/admin/api/reservations.csv", "reservations"));
+$("export-unbooked-csv").addEventListener("click", () => downloadCsv($("export-unbooked-csv"), "/admin/api/unbooked-employees.csv", "unbooked-employees"));
 $("event").addEventListener("change", (e) => {
   state.event = e.target.value;
   Object.assign(state.res, { quota_id: null, pickup_id: null, offset: 0 });

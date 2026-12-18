@@ -5,8 +5,8 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="robots" content="noindex">
   <title>iCare Admin · Quotas &amp; reservations</title>
-  <link rel="stylesheet" href="{{ url_for('admin_assets', path='admin.css') }}">
-  <script defer src="{{ url_for('admin_assets', path='admin.js') }}"></script>
+  <link rel="stylesheet" href="{{ url_for('admin_assets', path='admin.css') }}?v={{ asset_v }}">
+  <script defer src="{{ url_for('admin_assets', path='admin.js') }}?v={{ asset_v }}"></script>
 </head>
 <body>
   <header class="bar">
@@ -75,7 +75,8 @@
               <span class="live" id="live"><span class="pulse" aria-hidden="true"></span><span id="updated">—</span></span>
               <label class="switch"><input type="checkbox" id="auto" checked> Auto 60s</label>
               <button type="button" class="btn" id="refresh">↻ Refresh</button>
-              <button type="button" class="btn" id="export-csv">↓ Download CSV</button>
+              <button type="button" class="btn" id="export-csv">↓ Download Bookings</button>
+              <button type="button" class="btn" id="export-unbooked-csv">↓ Download Unbooked</button>
             </div>
           </div>
           <section class="attention" id="attention" aria-label="Needs attention"></section>

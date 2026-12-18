@@ -7,7 +7,7 @@ from unittest.mock import AsyncMock, MagicMock, patch
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
-from app.admin import CSV_COLUMNS, setup_admin
+from app.admin import CSV_COLUMNS, UNBOOKED_CSV_COLUMNS, setup_admin
 from app.session import issue_employee_token
 
 
@@ -46,7 +46,8 @@ class AdminTests(unittest.TestCase):
         band_start = body.index('<section class="band" id="band"')
         band_end = body.index("</section>", body.index('<section class="attention"', band_start))
         band_html = body[band_start:band_end]
-        self.assertIn('id="export-csv"', band_html)
+        self.assertIn('id="export-csv">↓ Download Bookings<', band_html)
+        self.assertIn('id="export-unbooked-csv">↓ Download Unbooked<', band_html)
 
     def test_export_csv_requires_admin_auth(self):
         unauth = self.client.get("/admin/api/reservations.csv?event_code=KRD2027")
@@ -120,6 +121,43 @@ class AdminTests(unittest.TestCase):
         )
         self.assertEqual(response.status_code, 200)
         self.assertIn('attachment; filename="reservations-KRD_2027_test-', response.headers["content-disposition"])
+
+    def test_export_unbooked_csv_requires_admin_auth(self):
+        unauth = self.client.get("/admin/api/unbooked-employees.csv?event_code=KRD2027")
+        self.assertEqual(unauth.status_code, 401)
+
+        forbidden = self.client.get(
+            "/admin/api/unbooked-employees.csv?event_code=KRD2027",
+            headers={"Authorization": f"Bearer {self.user_token}"},
+        )
+        self.assertEqual(forbidden.status_code, 403)
+
+    def test_export_unbooked_csv_returns_gid_and_team(self):
+        self.connection.fetch.return_value = [
+            {"gid": "111111", "team": "TEAM A"},
+            {"gid": "222222", "team": None},
+            {"gid": "333333", "team": "=TEAM"},
+        ]
+        response = self.client.get(
+            "/admin/api/unbooked-employees.csv?event_code=KRD2027",
+            headers={"Authorization": f"Bearer {self.admin_token}"},
+        )
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.headers["content-type"], "text/csv; charset=utf-8")
+        self.assertEqual(response.headers["cache-control"], "no-store")
+        self.assertIn('attachment; filename="unbooked-employees-KRD2027-', response.headers["content-disposition"])
+        self.assertTrue(response.content.startswith(b"\xef\xbb\xbf"))
+
+        rows = list(csv.reader(io.StringIO(response.content.decode("utf-8-sig"))))
+        self.assertEqual(tuple(rows[0]), UNBOOKED_CSV_COLUMNS)
+        self.assertEqual(
+            rows[1:],
+            [
+                ["111111", "TEAM A"],
+                ["222222", ""],
+                ["333333", "'=TEAM"],
+            ],
+        )
 
 
 if __name__ == "__main__":
