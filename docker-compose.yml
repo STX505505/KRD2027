@@ -9,7 +9,7 @@ services:
     ports:
       - "${POSTGRES_PORT:-5432}:5432"
     volumes:
-      - postgres_data:/var/lib/postgresql/data
+      - ${POSTGRES_DATA_DIR:-./postgres-data}:/var/lib/postgresql/data
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-icare} -d ${POSTGRES_DB:-icare}"]
       interval: 10s
@@ -84,6 +84,13 @@ services:
           echo "Skipping 06_insert_serving_round_quotas.sql (icare.serving_round_quotas already has data)"
         fi
 
+        if [ -f /migrations/08_insert_employee.sql ] && table_exists "icare.employee" && table_empty "icare.employee"; then
+          echo "Running 08_insert_employee.sql..."
+          psql -v ON_ERROR_STOP=1 -f /migrations/08_insert_employee.sql
+        else
+          echo "Skipping 08_insert_employee.sql (file missing or icare.employee already has data)"
+        fi
+
         psql -v ON_ERROR_STOP=1 -f /migrations/07_verify.sql
 
   backend:
@@ -129,6 +136,3 @@ services:
     depends_on:
       backend:
         condition: service_healthy
-
-volumes:
-  postgres_data:
