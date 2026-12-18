@@ -2,6 +2,8 @@
 -- KRD2027 | 07_verify.sql   (READ ONLY)
 -- All checks must return PASS.
 -- =====================================================================
+DROP TABLE IF EXISTS pg_temp.krd2027_verify_checks;
+CREATE TEMP TABLE krd2027_verify_checks AS
 WITH checks AS (
     SELECT '01 Quotas rows = 34' AS check_name,
            count(*) = 34 AS passed, count(*)::text AS actual
@@ -51,7 +53,8 @@ WITH checks AS (
                      WHERE sr.event_code = p.event_code AND sr.pickup_id = p.id)
 
     UNION ALL
-    SELECT '07 OFFICE only in PICKUP-05 (12:00-13:00)', count(*) = 1,
+    SELECT '07 OFFICE only in PICKUP-05 (12:00-13:00)', count(*) = 1
+           AND bool_and(metadata->>'start_time' = '12:00' AND metadata->>'end_time' = '13:00'),
            coalesce(string_agg(code || ' ' || name, ', '), 'none')
     FROM icare.quotas
     WHERE event_code = 'KRD2027' AND quota_type = 'PICKUP'
@@ -59,19 +62,30 @@ WITH checks AS (
       AND code = 'PICKUP-05' AND name = '12:00-13:00'
 
     UNION ALL
-    SELECT '08 No OFFICE in other pickups', count(*) = 0, count(*)::text
+    SELECT '08 PICKUP-04 C only; no OFFICE elsewhere', count(*) = 0
+           AND (SELECT count(*) = 1 FROM icare.quotas
+                WHERE event_code = 'KRD2027' AND quota_type = 'PICKUP'
+                  AND code = 'PICKUP-04'
+                  AND metadata->'allowed_employee_groups' = '["C"]'::jsonb),
+           count(*)::text || ' OFFICE pickups elsewhere; PICKUP-04 groups=' ||
+           coalesce((SELECT metadata->'allowed_employee_groups'::text FROM icare.quotas
+                     WHERE event_code = 'KRD2027' AND quota_type = 'PICKUP'
+                       AND code = 'PICKUP-04'), 'missing')
     FROM icare.quotas
     WHERE event_code = 'KRD2027' AND quota_type = 'PICKUP'
       AND metadata->'allowed_employee_groups' ? 'OFFICE'
       AND code <> 'PICKUP-05'
 
     UNION ALL
-    SELECT '09 Croissant in 6 sets, no old sandwich', count(*) = 6, count(*)::text
+    SELECT '09 Croissant in A1/B1/C1/D1/E1/F1 only', count(*) = 6
+           AND count(*) FILTER (WHERE code IN ('A1', 'B1', 'C1', 'D1', 'E1', 'F1')) = 6
+           AND NOT EXISTS (SELECT 1 FROM icare.quotas x
+                           WHERE x.event_code = 'KRD2027'
+                             AND x.metadata->>'dessert' LIKE '%แซนวิช%'),
+           count(*)::text || ' croissant rows'
     FROM icare.quotas
     WHERE event_code = 'KRD2027' AND quota_type = 'FOOD_SET'
       AND metadata->>'dessert' = 'ครัวซองต์'
-      AND NOT EXISTS (SELECT 1 FROM icare.quotas x
-                      WHERE x.event_code = 'KRD2027' AND x.metadata->>'dessert' LIKE '%แซนวิช%')
 
     UNION ALL
     SELECT '10 All counters reserved = 0',
@@ -87,8 +101,18 @@ WITH checks AS (
     SELECT '12 Reservations (info)', TRUE, count(*)::text
     FROM icare.reservations WHERE event_code = 'KRD2027'
 )
+SELECT check_name, passed, actual FROM checks;
+
 SELECT check_name,
        CASE WHEN passed THEN 'PASS' ELSE 'FAIL' END AS result,
        actual
-FROM checks
+FROM pg_temp.krd2027_verify_checks
 ORDER BY check_name;
+
+DO $assert_all_pass$
+BEGIN
+    IF EXISTS (SELECT 1 FROM pg_temp.krd2027_verify_checks WHERE NOT passed) THEN
+        RAISE EXCEPTION 'KRD2027 verification failed; see FAIL rows above';
+    END IF;
+END;
+$assert_all_pass$;
