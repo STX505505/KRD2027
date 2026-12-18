@@ -10,7 +10,7 @@ interface Detector { detect: (src: CanvasImageSource) => Promise<{ rawValue: str
 type DetectorCtor = new (o: { formats: string[] }) => Detector;
 
 export default function VScan() {
-  const { session, showResult, manualEntry, back } = useVendor();
+  const { session, showResult, manualEntry } = useVendor();
   const { vt } = useVT();
   const videoRef = useRef<HTMLVideoElement>(null);
   const [cam, setCam] = useState<'idle' | 'on' | 'denied' | 'unsupported'>('idle');
@@ -59,7 +59,6 @@ export default function VScan() {
   return (
     <VendorShell title={vt('titleScan')}>
       <div className="v-stack">
-        <button type="button" className="v-topbar__back" onClick={back}>{vt('titleScan')}</button>
         <div className="v-cam">
           <video ref={videoRef} playsInline muted aria-hidden="true" className={cam === 'on' ? 'is-on' : ''} />
           <span className="v-cam__frame" aria-hidden="true" />

@@ -5,7 +5,7 @@ import { NO_BUS_ROUND } from '../data/schedule';
 
 /** Registration flow. 'declined' is a terminal branch. */
 export const STEPS = [
-  'welcome', 'gid', 'employee', 'declined', 'travel', 'busRounds', 'bus', 'busStop',
+  'welcome', 'gid', 'employee', 'declined', 'consent', 'travel', 'busRounds', 'bus', 'busStop',
   'pickup', 'vendor', 'food', 'review', 'confirm', 'coupon', 'myCoupon',
 ] as const;
 export type Step = (typeof STEPS)[number];
@@ -14,7 +14,7 @@ export const TOTAL_STEPS = PROGRESS_STEPS.length;
 
 /** True when everything needed for Review is filled in. */
 export function isComplete(r: Registration): boolean {
-  if (!r.employee || !r.travel) return false;
+  if (!r.employee || !r.travel || !r.photoConsent) return false;
   if (r.travel === 'bus' && (!r.inboundId || !r.outboundId || (r.inboundId !== NO_BUS_ROUND && (!r.routeId || !r.stopId)))) return false;
   if (!r.vendorId || !r.foodSetId) return false;
   if (APP_CONFIG.pickupMode === 'choose' && !r.pickupId) return false;
@@ -25,7 +25,8 @@ function nextOf(step: Step, r: Registration): Step {
   switch (step) {
     case 'welcome': return 'gid';
     case 'gid': return r.registrationStatus === 'registered' ? 'myCoupon' : r.registrationStatus === 'declined' ? 'declined' : 'employee';
-    case 'employee': return 'travel';
+    case 'employee': return 'consent';
+    case 'consent': return 'travel';
     case 'travel': return r.travel === 'bus' ? 'busRounds' : 'pickup';
     case 'busRounds': return r.inboundId === NO_BUS_ROUND ? 'pickup' : 'bus';
     case 'bus': return 'busStop';
@@ -65,7 +66,7 @@ export function RegistrationProvider({ children }: { children: ReactNode }) {
   const next = (patch?: Partial<Registration>) => {
     const r = patch ? { ...reg, ...patch } : reg;
     if (patch) setReg(r);
-    const sectionEnd = step === 'employee' || step === 'busStop' || step === 'food' || step === 'pickup' || (step === 'travel' && r.travel !== 'bus');
+    const sectionEnd = step === 'employee' || step === 'consent' || step === 'busStop' || step === 'food' || step === 'pickup' || (step === 'travel' && r.travel !== 'bus');
     if (editing && sectionEnd && isComplete(r)) {
       setEditing(false);
       // Drop the edit detour from history so Back on Review behaves as before.

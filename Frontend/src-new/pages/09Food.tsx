@@ -6,6 +6,7 @@ import { getFoodSetBanner } from '../data/foodSetBanners';
 import { useReg } from '../state/RegistrationContext';
 import { useLanguage } from '../state/LanguageContext';
 import type { FoodSet, Registration, Vendor } from '../data/types';
+import foodIcon from '../assets/summary/food.webp';
 
 const LOW_STOCK = 100;
 
@@ -78,15 +79,13 @@ export default function FoodPage() {
     <Screen title={t('foodTitle')}>
       <div className="stack">
         <div className="food-progress" role="status">
-          <span className="food-progress__vendor">
-            <span className="food-progress__vendor-icon" aria-hidden="true">🍱</span>
-            <span className="food-progress__vendor-copy">
-              <small>{t('vendor')}</small>
-              <strong>{vendor ? vendor.name : t('loading')}</strong>
-            </span>
+          <img className="food-progress__icon" src={foodIcon} alt="" aria-hidden="true" draggable={false} />
+          <span className="food-progress__vendor-copy">
+            <small>{t('vendor')}</small>
+            <strong>{vendor ? vendor.name : t('loading')}</strong>
           </span>
-          <span className={`food-progress__count${picked === 1 ? ' is-done' : ''}`}>
-            <b>{picked}</b><span>/ 1</span>
+          <span className={`food-progress__status${picked === 1 ? ' is-done' : ''}`}>
+            {picked === 1 ? `✓ ${t('foodPicked')}` : t('foodToPick')}
           </span>
         </div>
         {vendor ? (

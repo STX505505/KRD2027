@@ -6,6 +6,7 @@ import { StageBackdrop } from './components/StageBackdrop';
 import Welcome from './pages/01Welcome';
 import GidEntry from './pages/02GidEntry';
 import EmployeeInfo from './pages/03EmployeeInfo';
+import ConsentPage from './pages/04Consent';
 import DeclinedPage from './pages/05Declined';
 import TravelPage from './pages/06Travel';
 import BusPage from './pages/07Bus';
@@ -21,7 +22,7 @@ import MyCouponPage from './pages/MyCoupon';
 import VendorApp from './vendor/VendorApp';
 
 const PAGES: Record<Step, ComponentType> = {
-  welcome: Welcome, gid: GidEntry, employee: EmployeeInfo, myCoupon: MyCouponPage, declined: DeclinedPage,
+  welcome: Welcome, gid: GidEntry, employee: EmployeeInfo, myCoupon: MyCouponPage, declined: DeclinedPage, consent: ConsentPage,
   travel: TravelPage, bus: BusPage, busRounds: BusRoundsPage, busStop: BusStopPage, vendor: VendorPage, food: FoodPage, pickup: PickupPage,
   review: ReviewPage, confirm: ConfirmPage, coupon: CouponPage,
 };

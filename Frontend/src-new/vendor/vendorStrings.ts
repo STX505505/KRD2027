@@ -34,6 +34,7 @@ export const VSTRINGS = {
   redeemedToday: { th: 'รับอาหารแล้ว', en: 'Redeemed' },
   ofReserved: { th: '/ {n} ที่จอง', en: '/ {n} reserved' },
   scan: { th: 'สแกนคูปอง', en: 'Scan coupon' },
+  scanCtaSub: { th: 'สแกน QR ของพนักงานเพื่อแจกอาหาร', en: 'Scan an employee QR to serve food' },
   searchByCode: { th: 'ค้นหาด้วยรหัสคูปอง', en: 'Find by coupon code' },
   prepThisSlot: { th: 'เตรียมสำหรับรอบนี้', en: 'Prepare for this round' },
   viewAllMenu: { th: 'ดูยอดทุกเมนู', en: 'View all menu totals' },

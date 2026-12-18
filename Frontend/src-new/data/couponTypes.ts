@@ -49,29 +49,40 @@ export interface CouponState {
 
 export type CouponStates = Record<CouponTypeId, CouponState>;
 
-/** Map API coupon statuses to UI states: null/not_open = hidden, R = ready (open QR), Y = used. */
+function toMinutes(hhmm: string): number {
+  const [h, m] = hhmm.split(':').map(Number);
+  return h * 60 + m;
+}
+
+/** API states are authoritative; URL helpers provide a fallback for local mock previews. */
 export async function fetchCouponStates(reg: Registration): Promise<CouponStates> {
+  const query = new URLSearchParams(window.location.search);
+  const mockUsed = new Set((query.get('mockUsed') ?? '').split(',').map((s) => s.trim()));
+  const mockNow = toMinutes(query.get('mockNow') ?? '16:00');
   const states = {} as CouponStates;
   for (const type of COUPON_TYPES) {
     const apiStatus = reg.couponStatuses?.[type.id];
     const usedAt = reg.couponRedeemedAt?.[type.id];
-    if (type.id === 'main') {
+    if (apiStatus !== undefined) {
       const used = apiStatus === 'used';
       states[type.id] = {
         used,
         usedAt: used ? usedAt : undefined,
-        locked: false,
+        locked: apiStatus === 'not_open',
         hidden: false,
       };
       continue;
     }
-    if (apiStatus === 'ready') {
-      states[type.id] = { used: false, locked: false, hidden: false };
-    } else if (apiStatus === 'used') {
-      states[type.id] = { used: true, usedAt, locked: false, hidden: false };
-    } else {
-      states[type.id] = { used: false, locked: true, hidden: true };
-    }
+
+    const used = mockUsed.has(type.id);
+    const locked = !used && type.opensAt !== undefined && mockNow < toMinutes(type.opensAt);
+    states[type.id] = {
+      used,
+      usedAt: used ? new Date().toISOString() : undefined,
+      locked,
+      hidden: false,
+      opensAt: locked ? type.opensAt : undefined,
+    };
   }
   return states;
 }

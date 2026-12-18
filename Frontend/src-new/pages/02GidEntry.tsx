@@ -41,8 +41,9 @@ export default function GidEntry() {
       <Screen title={t('gidTitle')}>
       <form className="stack gid-entry-form" onSubmit={onSubmit} noValidate>
         <h2>{t('gidHeading')}</h2>
+        <p>{t('gidSub')}</p>
         <div className="field">
-          <label className="field-label" htmlFor="gid">GID</label>
+          <label className="field-label" htmlFor="gid">{t('gidLabel')}</label>
           <input
             ref={inputRef}
             id="gid"

@@ -38,8 +38,10 @@ function focusOn(zone: Pick<MapZone, 'x' | 'y'>, s: number, box: Box): View {
 }
 
 /** Full-screen, pannable and pinch-zoomable map. Rendered in a portal so it is not clipped by the animated sheet. */
-export function MapViewer({ src, alt, zones, initialZone, onClose }: {
+export function MapViewer({ src, previewSrc, alt, zones, initialZone, onClose }: {
   src: string;
+  /** Small, already-cached copy shown until the full image has loaded. */
+  previewSrc?: string;
   alt: string;
   zones: MapZone[];
   initialZone?: string;
@@ -51,6 +53,7 @@ export function MapViewer({ src, alt, zones, initialZone, onClose }: {
   const [view, setView] = useState<View>({ s: 1, x: 0, y: 0 });
   const [animate, setAnimate] = useState(false);
   const [activeZone, setActiveZone] = useState<string | undefined>(initialZone);
+  const [fullLoaded, setFullLoaded] = useState(false);
   const pointers = useRef(new Map<number, { x: number; y: number }>());
   const gesture = useRef<{ view: View; dist: number; mid: { x: number; y: number }; start: { x: number; y: number } } | null>(null);
 
@@ -171,11 +174,23 @@ export function MapViewer({ src, alt, zones, initialZone, onClose }: {
         onWheel={onWheel}
         onDoubleClick={onDoubleClick}
       >
+        {previewSrc && (
+          <img
+            className={`mapviewer__img${animate ? ' is-animated' : ''}`}
+            src={previewSrc}
+            alt=""
+            aria-hidden="true"
+            draggable={false}
+            style={{ transform: `translate(${view.x}px, ${view.y}px) scale(${view.s})` }}
+          />
+        )}
         <img
-          className={`mapviewer__img${animate ? ' is-animated' : ''}`}
+          className={`mapviewer__img mapviewer__img--full${animate ? ' is-animated' : ''}${fullLoaded || !previewSrc ? ' is-loaded' : ''}`}
           src={src}
           alt={alt}
+          decoding="async"
           draggable={false}
+          onLoad={() => setFullLoaded(true)}
           style={{ transform: `translate(${view.x}px, ${view.y}px) scale(${view.s})` }}
         />
       </div>
