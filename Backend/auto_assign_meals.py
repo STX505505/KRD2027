@@ -38,6 +38,7 @@ from uuid import uuid4
 import asyncpg
 
 KNOWN_GROUPS = ("A", "B", "C", "OFFICE")
+TEAM_GROUP_ALIASES = {"TEAM A": "A", "TEAM B": "B", "TEAM C": "C"}
 PREGNANT_SHIFT, PREGNANT_GROUP = "PG", "C"
 MAX_CONSECUTIVE_BUSY = 20
 BUSY_ERRORS = (asyncpg.LockNotAvailableError, asyncpg.QueryCanceledError, asyncpg.DeadlockDetectedError)
@@ -109,6 +110,7 @@ def round_group(team, shift_type):
     if (shift_type or "").strip().upper() == PREGNANT_SHIFT:
         return PREGNANT_GROUP, None
     cleaned = (team or "").strip().upper()
+    cleaned = TEAM_GROUP_ALIASES.get(cleaned, cleaned)
     if cleaned in KNOWN_GROUPS:
         return cleaned, None
     return None, f"unknown_team:{cleaned}" if cleaned else "no_team"
