@@ -5,9 +5,12 @@ listed in ICARE_ADMIN_GIDS. The HTML shell holds no data; every number comes fro
 the JSON endpoints below, which read one consistent database snapshot.
 """
 
+import csv
+import io
 import json
 import logging
 import os
+import re
 from collections import Counter, defaultdict
 from datetime import datetime, timezone
 from pathlib import Path
@@ -17,7 +20,7 @@ from zoneinfo import ZoneInfo
 import asyncpg
 from fastapi import APIRouter, Depends, FastAPI, HTTPException, Query, Request
 from fastapi.encoders import jsonable_encoder
-from fastapi.responses import HTMLResponse, JSONResponse
+from fastapi.responses import HTMLResponse, JSONResponse, Response
 from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
 
@@ -93,6 +96,56 @@ WHERE r.event_code = $1
 ORDER BY r.updated_at DESC, r.id DESC
 LIMIT $6 OFFSET $7
 """
+
+RESERVATIONS_EXPORT_SQL = f"""
+SELECT r.id, r.event_code, r.employee_gid,
+       r.employee_snapshot->>'name' AS name,
+       r.employee_snapshot->>'department' AS department,
+       r.employee_snapshot->>'mail' AS mail,
+       restaurant.name AS restaurant,
+       food_set.name AS food_set,
+       pickup.name AS pickup,
+       {STATUS_SQL} AS status,
+       r.redeemed_at,
+       r.travel_in_mode, r.travel_out_mode, r.travel_snapshot,
+       r.photo_consent,
+       r.version, r.created_at, r.updated_at
+FROM reservations AS r
+LEFT JOIN quotas AS restaurant ON restaurant.event_code = r.event_code AND restaurant.id = r.restaurant_id
+LEFT JOIN quotas AS food_set ON food_set.event_code = r.event_code AND food_set.id = r.food_set_id
+LEFT JOIN quotas AS pickup ON pickup.event_code = r.event_code AND pickup.id = r.pickup_id
+WHERE r.event_code = $1
+  AND ($2::text IS NULL
+       OR ($2 = 'ACTIVE' AND r.status = 'CONFIRMED')
+       OR {STATUS_SQL} = $2)
+ORDER BY r.id ASC
+"""
+
+CSV_COLUMNS = (
+    "id",
+    "event_code",
+    "employee_gid",
+    "name",
+    "department",
+    "mail",
+    "status",
+    "restaurant",
+    "food_set",
+    "pickup",
+    "travel_in_mode",
+    "bus_in_route",
+    "bus_in_stop",
+    "bus_in_trip",
+    "travel_out_mode",
+    "bus_out_route",
+    "bus_out_stop",
+    "bus_out_trip",
+    "photo_consent",
+    "redeemed_at",
+    "version",
+    "created_at",
+    "updated_at",
+)
 
 
 # --------------------------------------------------------------------------- access
@@ -377,9 +430,80 @@ def setup_admin(app: FastAPI) -> None:
             items.append(item)
         return _no_store({"total": rows[0]["matched"] if rows else None, "rows": items})
 
+    @api.get("/reservations.csv")
+    async def admin_reservations_csv(
+        admin: Admin,
+        pool: Pool,
+        event_code: Annotated[str, Query(min_length=1, max_length=64)],
+        status: StatusFilter | None = None,
+    ):
+        (rows,) = await read_snapshot(pool, [(RESERVATIONS_EXPORT_SQL, (event_code, status))])
+        payload = reservations_to_csv(rows)
+        safe_event = re.sub(r"[^A-Za-z0-9._-]", "_", event_code)
+        stamp = datetime.now(LOCAL_TZ).strftime("%Y%m%d")
+        filename = f"reservations-{safe_event}-{stamp}.csv"
+        headers = {
+            **NO_STORE,
+            "Content-Disposition": f'attachment; filename="{filename}"',
+            "X-Content-Type-Options": "nosniff",
+        }
+        return Response(content=payload.encode("utf-8-sig"), media_type="text/csv; charset=utf-8", headers=headers)
+
     app.include_router(page)
     app.include_router(api)
     app.mount("/admin/assets", StaticFiles(directory=APP_DIR / "admin_static"), name="admin_assets")
+
+
+def _csv_cell(value: Any) -> Any:
+    if value is None:
+        return ""
+    if isinstance(value, datetime):
+        dt = value if value.tzinfo else value.replace(tzinfo=timezone.utc)
+        return dt.astimezone(LOCAL_TZ).isoformat(timespec="seconds")
+    if isinstance(value, bool):
+        return "true" if value else "false"
+    if isinstance(value, str) and value and value[0] in ("=", "+", "-", "@", "\t", "\r"):
+        return f"'{value}"
+    return value
+
+
+def reservations_to_csv(rows: list) -> str:
+    buffer = io.StringIO(newline="")
+    writer = csv.writer(buffer)
+    writer.writerow(CSV_COLUMNS)
+    for row in rows:
+        snapshot = as_json(row["travel_snapshot"]) or {}
+        inbound = snapshot.get("inbound") if isinstance(snapshot, dict) else None
+        outbound = snapshot.get("outbound") if isinstance(snapshot, dict) else None
+        inbound = inbound if isinstance(inbound, dict) else {}
+        outbound = outbound if isinstance(outbound, dict) else {}
+        values = (
+            row["id"],
+            row["event_code"],
+            row["employee_gid"],
+            row["name"],
+            row["department"],
+            row["mail"],
+            row["status"],
+            row["restaurant"],
+            row["food_set"],
+            row["pickup"],
+            row["travel_in_mode"],
+            inbound.get("routeCode"),
+            inbound.get("stopCode"),
+            inbound.get("tripCode"),
+            row["travel_out_mode"],
+            outbound.get("routeCode"),
+            outbound.get("stopCode"),
+            outbound.get("tripCode"),
+            row["photo_consent"],
+            row["redeemed_at"],
+            row["version"],
+            row["created_at"],
+            row["updated_at"],
+        )
+        writer.writerow([_csv_cell(v) for v in values])
+    return buffer.getvalue()
 
 
 def _no_store(payload: dict) -> JSONResponse:
