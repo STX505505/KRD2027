@@ -18,6 +18,28 @@ export const OUTBOUND_ROUNDS: BusRound[] = [
   { id: 'out-2020', time: '20:20', noteTh: 'ได้ดู Klear และจ๊ะจนจบหากอยากดูวงระเบียงหน้าบ้าน หาที่พักหรือรถกลับเองนะจ๊ะ', noteEn: 'Open to everyone · full Klear and Jah sets\nWant to stay for the Rabiang Na Baan band? Please arrange your own ride or stay.' },
 ];
 
+/** Stage programme shown on the bus-rounds timeline. Times are local HH:mm on event day. */
+export interface EventShow {
+  id: string;
+  from: string;
+  to: string;
+  /** Neon icon cropped from the event poster. */
+  icon: 'drums' | 'mic' | 'guitar' | 'singer' | 'notes';
+  nameTh: string;
+  nameEn: string;
+}
+
+export const EVENT_SHOWS: EventShow[] = [
+  { id: 'luk-thung', from: '14:30', to: '16:30', icon: 'drums', nameTh: 'วงดนตรีลูกทุ่ง\nโรงเรียนบัวใหญ่', nameEn: 'Bua Yai School\nluk thung band' },
+  { id: 'opening', from: '16:30', to: '17:30', icon: 'mic', nameTh: 'พิธีเปิด', nameEn: 'Opening ceremony' },
+  { id: 'klear', from: '17:30', to: '18:30', icon: 'guitar', nameTh: 'วง Klear', nameEn: 'Klear' },
+  { id: 'jah', from: '19:00', to: '20:00', icon: 'singer', nameTh: 'จ๊ะ นงพณี', nameEn: 'Jah Nongpanee' },
+  { id: 'rabiang', from: '20:00', to: '21:30', icon: 'notes', nameTh: 'วงระเบียงหน้าบ้าน', nameEn: 'Rabiang Na Baan band' },
+];
+
+/** Information-only outbound bus on the poster that is not a selectable round. */
+export const SPECIAL_OUTBOUND_BUS = { time: '14:20', labelTh: 'รอบพนักงานตั้งครรภ์', labelEn: 'Pregnant employees' };
+
 export const PICKUP_SLOTS: PickupSlot[] = [
   { id: 'OFFICE-1', group: 'OFFICE', time: '11:30–12:30' },
   { id: 'OFFICE-2', group: 'OFFICE', time: '12:30–13:30' },
