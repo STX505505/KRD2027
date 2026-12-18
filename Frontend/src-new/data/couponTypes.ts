@@ -91,7 +91,7 @@ export async function fetchCouponStates(reg: Registration): Promise<CouponStates
 /** MOCK QR payload for the non-meal coupons until the backend issues real tokens. */
 export function couponTypeQrPayload(reg: Registration, type: CouponType): string {
   return JSON.stringify({
-    id: reg.reservationId ?? null,
+    id: reg.reservationId == null ? null : Number(reg.reservationId),
     employee_gid: reg.employee?.gid ?? null,
     coupon: { type: type.id, code: type.code },
   });

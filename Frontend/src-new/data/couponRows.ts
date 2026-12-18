@@ -104,7 +104,7 @@ export function couponRows(reg: Registration, vendor: Vendor | null, t: (key: St
   return rows;
 }
 
-function numericId(value?: string): number | string | null {
+function numericId(value?: string | number): number | string | null {
   if (!value) return null;
   const parsed = Number(value);
   return Number.isSafeInteger(parsed) ? parsed : value;
@@ -126,7 +126,7 @@ export function couponQrPayload(reg: Registration, vendor: Vendor | null): strin
     ?? null;
 
   return JSON.stringify({
-    id: reg.reservationId ?? null,
+    id: numericId(reg.reservationId),
     employee_gid: reg.employee?.gid ?? null,
     restaurant: {
       id: numericId(reg.vendorId === 'rising' ? '1' : reg.vendorId === 'zettabyte' ? '2' : undefined),
