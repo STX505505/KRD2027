@@ -3,7 +3,8 @@ import { VendorGhostButton, VendorPrimaryButton } from '../VendorButtons';
 import { VendorShell } from '../VendorShell';
 import { useVendor } from '../VendorContext';
 import { useVT } from '../useVT';
-import { scanCoupon } from '../vendorMockApi';
+import { redeemCoupon } from '../vendorApi';
+import type { ScanResult } from '../types';
 
 // BarcodeDetector is a browser API (Chrome/Android). Not available on iOS Safari → manual entry fallback.
 interface Detector { detect: (src: CanvasImageSource) => Promise<{ rawValue: string }[]> }
@@ -22,8 +23,10 @@ export default function VScan() {
   async function submitCode(raw: string) {
     if (!session || busyRef.current || !raw.trim()) return;
     busyRef.current = true; setBusy(true);
-    const r = await scanCoupon(session.vendorId, raw);
-    busyRef.current = false; setBusy(false);
+    let r: ScanResult;
+    try { r = await redeemCoupon(session.token, raw); }
+    catch { r = { code: 'OFFLINE' as const, at: new Date().toISOString() }; }
+    finally { busyRef.current = false; setBusy(false); }
     showResult(r);
   }
 
@@ -73,8 +76,8 @@ export default function VScan() {
           <form className="v-stack" onSubmit={onSubmit}>
             <label className="v-field">
               <span>{vt('codeLabel')}</span>
-              <input className="v-input" value={code} onChange={(e) => setCode(e.target.value.toUpperCase())} placeholder="KRD-0001" autoCapitalize="characters" />
-              <small className="v-muted">{vt('codeHint')}</small>
+              <textarea className="v-input v-input--multiline" rows={4} value={code} onChange={(e) => setCode(e.target.value)} placeholder={vt('qrPayloadPlaceholder')} autoCapitalize="off" />
+              <small className="v-muted">{vt('qrPayloadHint')}</small>
             </label>
             <VendorPrimaryButton type="submit" loading={busy}>{busy ? vt('checking') : vt('check')}</VendorPrimaryButton>
           </form>

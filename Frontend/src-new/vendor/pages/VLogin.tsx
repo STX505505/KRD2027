@@ -2,7 +2,7 @@ import { useState, type FormEvent } from 'react';
 import { PrimaryButton } from '../../components/Buttons';
 import { useVendor } from '../VendorContext';
 import { useVT } from '../useVT';
-import { ApiError, vendorLogin } from '../vendorMockApi';
+import { ApiError, vendorLogin } from '../vendorApi';
 
 const UserIcon = () => (
   <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><circle cx="12" cy="8" r="4" fill="none" stroke="currentColor" strokeWidth="2" /><path d="M4 20c0-4 3.6-6 8-6s8 2 8 6" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" /></svg>
@@ -28,7 +28,11 @@ export default function VLogin() {
     if (!user.trim() || !pin) { setErr(vt('loginEmpty')); return; }
     setBusy(true); setErr(null);
     try { signIn(await vendorLogin(user, pin)); }
-    catch (x) { setErr(x instanceof ApiError && x.code === 'INVALID_LOGIN' ? vt('loginFail') : vt('loadError')); }
+    catch (x) {
+      setErr(x instanceof ApiError && x.code === 'INVALID_LOGIN'
+        ? vt('loginFail')
+        : x instanceof ApiError && x.code === 'TOKEN_MISSING' ? vt('loginTokenMissing') : vt('loadError'));
+    }
     finally { setBusy(false); }
   }
 
@@ -66,10 +70,10 @@ export default function VLogin() {
             </span>
           </label>
           <label className="v-login__field">
-            <span className="field-label">{vt('pin')}</span>
+              <span className="field-label">{vt('password')}</span>
             <span className="v-login__input">
               <span className="v-login__icon"><LockIcon /></span>
-              <input className="input" type="password" inputMode="numeric" value={pin} onChange={(e) => setPin(e.target.value)} autoComplete="current-password" placeholder={vt('pinPlaceholder')} />
+              <input className="input" type="password" value={pin} onChange={(e) => setPin(e.target.value)} autoComplete="current-password" placeholder={vt('pinPlaceholder')} />
             </span>
           </label>
           <p className="v-login__error" role="alert" aria-live="polite">{err}</p>
