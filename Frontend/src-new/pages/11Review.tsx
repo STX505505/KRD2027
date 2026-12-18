@@ -11,13 +11,6 @@ export default function ReviewPage() {
   return (
     <Screen title={t('reviewTitle')}>
       <div className="stack review">
-        <header className="review__hero">
-          <span className="review__hero-icon" aria-hidden="true">✓</span>
-          <div>
-            <h2>{t('reviewHeading')}</h2>
-            <p className="muted">{t('reviewSub')}</p>
-          </div>
-        </header>
         <RegistrationSummary />
         <p className="review__note"><span aria-hidden="true">ℹ</span>{t('lockWarning')}</p>
         <PrimaryButton onClick={() => next()}>{t('goConfirm')}</PrimaryButton>

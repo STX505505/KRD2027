@@ -1,4 +1,5 @@
-const bannerModules = import.meta.glob('../assets/food-sets/*.png', {
+// Banners are resized WebP copies (1100 px wide). Full-size PNG originals live in assets/_originals-food-sets.
+const bannerModules = import.meta.glob('../assets/food-sets/*.webp', {
   eager: true,
   import: 'default',
 }) as Record<string, string>;
@@ -6,7 +7,7 @@ const bannerModules = import.meta.glob('../assets/food-sets/*.png', {
 const FOOD_SET_BANNERS: Record<string, string> = {};
 
 for (const [path, url] of Object.entries(bannerModules)) {
-  const match = /\/([^/]+)\.png$/i.exec(path);
+  const match = /\/([^/]+)\.webp$/i.exec(path);
   if (match) {
     FOOD_SET_BANNERS[match[1].toUpperCase()] = url;
   }

@@ -44,7 +44,7 @@ export function TravelInfo() {
       {img ? (
         <>
           <button type="button" className="tmap__preview" onClick={() => setViewer({})} aria-haspopup="dialog" aria-label={t('tapToZoom')}>
-            <img src={img} alt={t('travelInfoAlt')} loading="lazy" draggable={false} />
+            <img src={APP_CONFIG.travelInfoPreview ?? img} alt={t('travelInfoAlt')} decoding="async" draggable={false} />
             <span className="tmap__hint">{t('tapToZoom')}</span>
           </button>
           <ul className="tmap__legend" aria-hidden="true">
@@ -59,7 +59,7 @@ export function TravelInfo() {
             })}
           </div>
           {viewer && (
-            <MapViewer src={img} alt={t('travelInfoAlt')} zones={ZONES} initialZone={viewer.zone} onClose={() => setViewer(null)} />
+            <MapViewer src={img} previewSrc={APP_CONFIG.travelInfoPreview} alt={t('travelInfoAlt')} zones={ZONES} initialZone={viewer.zone} onClose={() => setViewer(null)} />
           )}
         </>
       ) : (

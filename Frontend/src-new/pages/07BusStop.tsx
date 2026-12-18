@@ -31,7 +31,9 @@ export default function BusStopPage() {
             onChange={(id) => update({ stopId: id })}
             options={route.stops.map((stop) => {
               const time = roundField ? routeTimes?.[stop.id]?.[roundField] : undefined;
-              const sub = time ? t('busStopArrivalTime', { time }) : t('busStopTimeUnavailable');
+              const sub = reg.inboundId === 'in-0700'
+                ? undefined
+                : time ? t('busStopArrivalTime', { time }) : t('busStopTimeUnavailable');
               return { id: stop.id, label: stop.name, sub };
             })} />
         ) : <p className="status status--error" role="alert">{t('routeNoResult')}</p>}
