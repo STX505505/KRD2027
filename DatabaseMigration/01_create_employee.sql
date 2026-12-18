@@ -1,8 +1,8 @@
 -- =====================================================================
 -- KRD2027 | 01_create_employee.sql
 -- Creates schema icare and table icare.employee (login accounts).
--- Matches the current production definition (gid, password, team, shift_type).
--- Safe mode: stops if the table already exists. Never drops anything.
+-- Matches the current definition (gid, password, team, shift_type).
+-- Safe mode: stops if the table already exists.
 -- =====================================================================
 BEGIN;
 
@@ -28,8 +28,5 @@ CREATE TABLE icare.employee (
     CONSTRAINT employee_password_check
         CHECK (btrim("password") <> '')
 );
-
-COMMENT ON TABLE  icare.employee IS 'Employee login list. Real data is imported separately (not in Git).';
-COMMENT ON COLUMN icare.employee."password" IS 'Password hash (bcrypt). Never store plain text.';
 
 COMMIT;

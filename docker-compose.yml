@@ -76,30 +76,27 @@ services:
 
         if table_exists "icare.reservations" && ! travel_mode_migrated; then
           echo "Running 011_travel_mode_unspecified.sql..."
-          PGOPTIONS="-c search_path=icare,public" psql -v ON_ERROR_STOP=1 -f /migrations/011_travel_mode_unspecified.sql
+          psql -v ON_ERROR_STOP=1 -f /migrations/011_travel_mode_unspecified.sql
         else
           echo "Skipping 011_travel_mode_unspecified.sql (UNSPECIFIED travel mode already allowed)"
         fi
 
-        if table_exists "icare.quotas" && table_empty "icare.quotas"; then
-          echo "Running 05_insert_quotas.sql..."
-          psql -v ON_ERROR_STOP=1 -f /migrations/05_insert_quotas.sql
+        krd_seed_missing() {
+          [ "$$(psql -v ON_ERROR_STOP=1 -tAc "SELECT NOT EXISTS (SELECT 1 FROM icare.quotas WHERE event_code = 'KRD2027') AND NOT EXISTS (SELECT 1 FROM icare.serving_round_quotas WHERE event_code = 'KRD2027')")" = "t" ]
+        }
+
+        if table_exists "icare.quotas" && table_exists "icare.serving_round_quotas" && krd_seed_missing; then
+          echo "Running 05_seed_krd2027.sql..."
+          psql -v ON_ERROR_STOP=1 -f /migrations/05_seed_krd2027.sql
         else
-          echo "Skipping 05_insert_quotas.sql (icare.quotas already has data)"
+          echo "Skipping 05_seed_krd2027.sql (KRD2027 data already exists)"
         fi
 
-        if table_exists "icare.serving_round_quotas" && table_empty "icare.serving_round_quotas"; then
-          echo "Running 06_insert_serving_round_quotas.sql..."
-          psql -v ON_ERROR_STOP=1 -f /migrations/06_insert_serving_round_quotas.sql
+        if table_exists "icare.employee" && table_empty "icare.employee"; then
+          echo "Running 06_insert_employee.sql..."
+          psql -v ON_ERROR_STOP=1 -f /migrations/06_insert_employee.sql
         else
-          echo "Skipping 06_insert_serving_round_quotas.sql (icare.serving_round_quotas already has data)"
-        fi
-
-        if [ -f /migrations/08_insert_employee.sql ] && table_exists "icare.employee" && table_empty "icare.employee"; then
-          echo "Running 08_insert_employee.sql..."
-          psql -v ON_ERROR_STOP=1 -f /migrations/08_insert_employee.sql
-        else
-          echo "Skipping 08_insert_employee.sql (file missing or icare.employee already has data)"
+          echo "Skipping 06_insert_employee.sql (icare.employee already has data)"
         fi
 
         psql -v ON_ERROR_STOP=1 -f /migrations/07_verify.sql

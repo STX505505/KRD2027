@@ -1,9 +1,9 @@
 -- =====================================================================
 -- KRD2027 | 00_run_all.sql
--- Creates a NEW empty database structure + seed data in order.
--- Usage (psql):
+-- Builds a NEW empty database: tables + event data + employees + verify.
+-- Usage (psql, run from this folder):
 --   psql -h <HOST> -U <USER> -d <DB> -f 00_run_all.sql
--- Do NOT run on a database restored from the .backup file.
+-- DBeaver: open and run files 01 -> 07 in order (Execute SQL Script).
 -- =====================================================================
 \set ON_ERROR_STOP on
 
@@ -11,6 +11,6 @@
 \ir 02_create_quotas.sql
 \ir 03_create_serving_round_quotas.sql
 \ir 04_create_reservations.sql
-\ir 05_insert_quotas.sql
-\ir 06_insert_serving_round_quotas.sql
+\ir 05_seed_krd2027.sql
+\ir 06_insert_employee.sql
 \ir 07_verify.sql

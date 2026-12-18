@@ -1,6 +1,7 @@
 -- =====================================================================
 -- KRD2027 | 02_create_quotas.sql
--- Catalog + event-level counters: RESTAURANT, FOOD_SET, PICKUP.
+-- Matches the current definition (exported 18 Dec 2026).
+-- RESTAURANT / FOOD_SET / PICKUP with event-level counters.
 -- Safe mode: stops if the table already exists.
 -- =====================================================================
 BEGIN;
@@ -14,25 +15,22 @@ END;
 $guard$;
 
 CREATE TABLE icare.quotas (
-    id          BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    id          BIGINT GENERATED ALWAYS AS IDENTITY NOT NULL,
     event_code  TEXT    NOT NULL,
-    code        TEXT    NOT NULL,          -- business key used by the API
+    code        TEXT    NOT NULL,
     quota_type  TEXT    NOT NULL,
-    parent_id   BIGINT,                    -- FOOD_SET -> its RESTAURANT
+    parent_id   BIGINT  NULL,
     name        TEXT    NOT NULL,
-    total       INTEGER NOT NULL,          -- event-level capacity
+    total       INTEGER NOT NULL,
     reserved    INTEGER NOT NULL DEFAULT 0,
     metadata    JSONB   NOT NULL DEFAULT '{}'::jsonb,
     is_active   BOOLEAN NOT NULL DEFAULT TRUE,
 
-    CONSTRAINT quotas_event_code_unique
-        UNIQUE (event_code, code),
-    CONSTRAINT quotas_id_event_unique
-        UNIQUE (id, event_code),
-    CONSTRAINT quotas_id_event_type_unique
-        UNIQUE (id, event_code, quota_type),
-    CONSTRAINT quotas_id_event_type_parent_unique
-        UNIQUE (id, event_code, quota_type, parent_id),
+    CONSTRAINT quotas_pkey PRIMARY KEY (id),
+    CONSTRAINT quotas_event_code_unique UNIQUE (event_code, code),
+    CONSTRAINT quotas_id_event_unique UNIQUE (id, event_code),
+    CONSTRAINT quotas_id_event_type_unique UNIQUE (id, event_code, quota_type),
+    CONSTRAINT quotas_id_event_type_parent_unique UNIQUE (id, event_code, quota_type, parent_id),
 
     CONSTRAINT quotas_type_check
         CHECK (quota_type IN ('RESTAURANT', 'FOOD_SET', 'PICKUP')),
@@ -43,7 +41,7 @@ CREATE TABLE icare.quotas (
     CONSTRAINT quotas_total_check
         CHECK (total >= 0),
     CONSTRAINT quotas_reserved_check
-        CHECK (reserved BETWEEN 0 AND total),
+        CHECK (reserved >= 0 AND reserved <= total),
 
     CONSTRAINT quotas_parent_fk
         FOREIGN KEY (parent_id, event_code)
@@ -52,8 +50,5 @@ CREATE TABLE icare.quotas (
 
 CREATE INDEX idx_quotas_event_type ON icare.quotas (event_code, quota_type);
 CREATE INDEX idx_quotas_parent     ON icare.quotas (event_code, parent_id);
-
-COMMENT ON COLUMN icare.quotas.code     IS 'Stable business key. Resolve numeric IDs by event_code + code.';
-COMMENT ON COLUMN icare.quotas.metadata IS 'FOOD_SET: main/side/dessert. PICKUP: start_time/end_time/display_order/allowed_employee_groups.';
 
 COMMIT;
