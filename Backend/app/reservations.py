@@ -120,7 +120,15 @@ RETURNING id
 """
 
 
-TravelMode = Literal["SELF", "PRIVATE_CAR", "MOTORCYCLE_OR_BICYCLE", "CARPOOL", "COMPANY_BUS"]
+TravelMode = Literal[
+    "SELF",
+    "PRIVATE_CAR",
+    "MOTORCYCLE_OR_BICYCLE",
+    "CARPOOL",
+    "COMPANY_BUS",
+    "WALKING",
+    "NOT_TRAVELING",
+]
 TravelCode = Annotated[str, Field(min_length=1, max_length=128, pattern=r"\S")]
 
 

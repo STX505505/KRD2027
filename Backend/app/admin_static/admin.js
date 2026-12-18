@@ -8,7 +8,7 @@ const FOOD = ["FOOD_SET"];
 const TYPE_LABEL = { RESTAURANT: "Restaurant", FOOD_SET: "Food set", PICKUP: "Pickup" };
 const STATUS_LABEL = { available: "Available", low: "Low", "sold-out": "Sold out", inactive: "Inactive", "not-set": "Total not set" };
 const RES_LABEL = { CONFIRMED: "Confirmed", REDEEMED: "Served", CANCELLED: "Cancelled", DECLINED: "Declined" };
-const MODE_LABEL = { SELF: "Self", PRIVATE_CAR: "Private car", MOTORCYCLE_OR_BICYCLE: "Motorbike / bicycle", CARPOOL: "Carpool", COMPANY_BUS: "Company bus", UNKNOWN: "Not given" };
+const MODE_LABEL = { SELF: "Self", PRIVATE_CAR: "Private car", MOTORCYCLE_OR_BICYCLE: "Motorbike / bicycle", CARPOOL: "Carpool", COMPANY_BUS: "Company bus", WALKING: "Walking", NOT_TRAVELING: "Not traveling", UNKNOWN: "Not given" };
 
 const state = {
   token: sessionStorage.getItem(TOKEN_KEY),

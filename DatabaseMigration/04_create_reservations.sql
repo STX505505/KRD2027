@@ -91,9 +91,9 @@ CREATE TABLE icare.reservations (
     CONSTRAINT reservation_status_check
         CHECK (status IN ('CONFIRMED', 'CANCELLED', 'DECLINED')),
     CONSTRAINT reservation_travel_in_check
-        CHECK (travel_in_mode IN ('SELF', 'PRIVATE_CAR', 'MOTORCYCLE_OR_BICYCLE', 'CARPOOL', 'COMPANY_BUS')),
+        CHECK (travel_in_mode IN ('SELF', 'PRIVATE_CAR', 'MOTORCYCLE_OR_BICYCLE', 'CARPOOL', 'COMPANY_BUS', 'WALKING', 'NOT_TRAVELING')),
     CONSTRAINT reservation_travel_out_check
-        CHECK (travel_out_mode IN ('SELF', 'PRIVATE_CAR', 'MOTORCYCLE_OR_BICYCLE', 'CARPOOL', 'COMPANY_BUS')),
+        CHECK (travel_out_mode IN ('SELF', 'PRIVATE_CAR', 'MOTORCYCLE_OR_BICYCLE', 'CARPOOL', 'COMPANY_BUS', 'WALKING', 'NOT_TRAVELING')),
     CONSTRAINT reservation_travel_snapshot_object_check
         CHECK (jsonb_typeof(travel_snapshot) = 'object'),
 

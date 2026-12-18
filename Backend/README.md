@@ -155,7 +155,7 @@ are rejected without falling back to the `employee` table.
 All routes require `?event_code=EVENT`. `POST` and `PUT` take `restaurant_id`,
 `main_id`, `side_id`, `dessert_id`, and `pickup_id` as positive integer IDs.
 `travel_in_mode` and `travel_out_mode` can each be `SELF`, `PRIVATE_CAR`,
-`MOTORCYCLE_OR_BICYCLE`, `CARPOOL`, or `COMPANY_BUS`. On create, omitted
+`MOTORCYCLE_OR_BICYCLE`, `CARPOOL`, `COMPANY_BUS`, `WALKING`, or `NOT_TRAVELING`. On create, omitted
 modes default to `SELF`.
 For `KRD2027`, send bus details as `travel_snapshot` with `inbound` and/or
 `outbound` objects containing `routeCode`, `stopCode`, and `tripCode`. The
