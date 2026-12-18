@@ -70,6 +70,17 @@ services:
           echo "Skipping 04_create_reservations.sql (icare.reservations already exists)"
         fi
 
+        travel_mode_migrated() {
+          [ "$$(psql -v ON_ERROR_STOP=1 -tAc "SELECT (SELECT count(*) FROM pg_constraint c JOIN pg_class t ON t.oid = c.conrelid JOIN pg_namespace n ON n.oid = t.relnamespace WHERE n.nspname = 'icare' AND t.relname = 'reservations' AND c.conname IN ('reservation_travel_in_check', 'reservation_travel_out_check') AND pg_get_constraintdef(c.oid) LIKE '%UNSPECIFIED%') = 2")" = "t" ]
+        }
+
+        if table_exists "icare.reservations" && ! travel_mode_migrated; then
+          echo "Running 011_travel_mode_unspecified.sql..."
+          PGOPTIONS="-c search_path=icare,public" psql -v ON_ERROR_STOP=1 -f /migrations/011_travel_mode_unspecified.sql
+        else
+          echo "Skipping 011_travel_mode_unspecified.sql (UNSPECIFIED travel mode already allowed)"
+        fi
+
         if table_exists "icare.quotas" && table_empty "icare.quotas"; then
           echo "Running 05_insert_quotas.sql..."
           psql -v ON_ERROR_STOP=1 -f /migrations/05_insert_quotas.sql
