@@ -566,7 +566,10 @@ async function loadReservations() {
     const n = (q) => (q === null ? "—" : idx.name(q));
     tbody.replaceChildren(...(data.rows.length ? data.rows.map((x) => {
       const snap = x.travel_snapshot || {};
-      const leg = (mode, trip) => [MODE_LABEL[mode] || mode || "—", trip ? h("small", { class: "muted" }, ` · ${trip.routeCode} ${trip.tripCode || ""}`) : null];
+      const leg = (mode, trip) => {
+        const details = trip ? [trip.routeCode, trip.tripCode].filter(Boolean).join(" ") : "";
+        return [MODE_LABEL[mode] || mode || "—", details ? h("small", { class: "muted" }, ` · ${details}`) : null];
+      };
       return h("tr", {},
         h("td", { class: "num" }, x.id),
         h("td", { class: "emp" }, h("b", {}, x.name || x.employee_gid), h("small", {}, `${x.employee_gid}${x.department ? ` · ${x.department}` : ""}`)),

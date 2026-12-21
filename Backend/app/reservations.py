@@ -139,8 +139,8 @@ CouponStatus = Literal["R", "Y"]
 class BusTrip(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
-    routeCode: TravelCode
-    stopCode: TravelCode
+    routeCode: TravelCode | None = None
+    stopCode: TravelCode | None = None
     tripCode: TravelCode
 
 

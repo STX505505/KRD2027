@@ -535,26 +535,41 @@ export async function submitRegistration(reg: Registration): Promise<NonNullable
   const route = reg.travel === 'bus' ? routeById(reg.routeId) : undefined;
   const stop = route?.stops.find((item) => item.id === reg.stopId);
   const travelMode = apiTravelMode(reg.travel);
-  const travelSnapshot = reg.travel === 'bus'
-    ? {
-        inbound: {
-          routeCode: route?.id,
-          stopCode: stop?.id,
-          tripCode: tripCode('IN', roundTime(INBOUND_ROUNDS, reg.inboundId)),
-        },
-        outbound: {
-          routeCode: route?.id,
-          stopCode: stop?.id,
-          tripCode: tripCode('OUT', roundTime(OUTBOUND_ROUNDS, reg.outboundId)),
-        },
-      }
-    : {};
-  const invalidInbound = reg.inboundId !== NO_BUS_ROUND && !roundTime(INBOUND_ROUNDS, reg.inboundId);
-  const invalidOutbound = reg.outboundId !== NO_BUS_ROUND && !roundTime(OUTBOUND_ROUNDS, reg.outboundId);
+  const inboundTripCode = reg.inboundId !== NO_BUS_ROUND
+    ? tripCode('IN', roundTime(INBOUND_ROUNDS, reg.inboundId))
+    : undefined;
+  const outboundTripCode = reg.outboundId !== NO_BUS_ROUND
+    ? tripCode('OUT', roundTime(OUTBOUND_ROUNDS, reg.outboundId))
+    : undefined;
+  const invalidInbound = reg.inboundId !== NO_BUS_ROUND && !inboundTripCode;
+  const invalidOutbound = reg.outboundId !== NO_BUS_ROUND && !outboundTripCode;
   const needsBoardingStop = reg.travel === 'bus' && reg.inboundId !== NO_BUS_ROUND;
   if (reg.travel === 'bus' && (invalidInbound || invalidOutbound || (needsBoardingStop && (!route || !stop)))) {
     throw new Error('bus-registration-data-missing');
   }
+
+  const travelSnapshot = reg.travel === 'bus'
+    ? {
+        ...(inboundTripCode
+          ? {
+              inbound: {
+                routeCode: route?.id,
+                stopCode: stop?.id,
+                tripCode: inboundTripCode,
+              },
+            }
+          : {}),
+        ...(outboundTripCode
+          ? {
+              outbound: {
+                ...(route ? { routeCode: route.id } : {}),
+                ...(stop ? { stopCode: stop.id } : {}),
+                tripCode: outboundTripCode,
+              },
+            }
+          : {}),
+      }
+    : {};
 
   const payload = {
     employee_gid: employee.gid,
