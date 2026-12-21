@@ -14,7 +14,7 @@ RUN uv sync --locked --no-dev --no-install-project
 
 COPY main.py ./
 COPY app ./app
-COPY .env ./
+# COPY .env ./
 
 RUN mkdir -p logs profiles
 
