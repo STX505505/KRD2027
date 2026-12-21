@@ -88,11 +88,23 @@ WITH checks AS (
       AND metadata->>'dessert' = 'ครัวซองต์'
 
     UNION ALL
-    SELECT '10 All counters reserved = 0',
-           (SELECT count(*) FROM icare.quotas WHERE event_code = 'KRD2027' AND reserved <> 0)
-         + (SELECT count(*) FROM icare.serving_round_quotas
-            WHERE event_code = 'KRD2027' AND reserved IS DISTINCT FROM 0) = 0,
-           'see counters'
+    SELECT '10 Counters valid (0 when no active reservations)',
+           CASE
+               WHEN EXISTS (
+                   SELECT 1 FROM icare.reservations
+                   WHERE event_code = 'KRD2027' AND status IN ('CONFIRMED', 'REDEEMED')
+               ) THEN
+                   (SELECT count(*) FROM icare.quotas
+                    WHERE event_code = 'KRD2027' AND (reserved < 0 OR reserved > total))
+                 + (SELECT count(*) FROM icare.serving_round_quotas
+                    WHERE event_code = 'KRD2027' AND (reserved IS NULL OR reserved < 0 OR reserved > capacity)) = 0
+               ELSE
+                   (SELECT count(*) FROM icare.quotas WHERE event_code = 'KRD2027' AND reserved <> 0)
+                 + (SELECT count(*) FROM icare.serving_round_quotas
+                    WHERE event_code = 'KRD2027' AND reserved IS DISTINCT FROM 0) = 0
+           END,
+           'quotas_reserved=' || coalesce((SELECT sum(reserved) FROM icare.quotas WHERE event_code = 'KRD2027'), 0)::text
+           || ', serving_reserved=' || coalesce((SELECT sum(reserved) FROM icare.serving_round_quotas WHERE event_code = 'KRD2027'), 0)::text
 
     UNION ALL
     SELECT '11 Employees (info)', TRUE, count(*)::text FROM icare.employee
