@@ -65,12 +65,11 @@ export async function fetchCouponStates(reg: Registration): Promise<CouponStates
     const usedAt = reg.couponRedeemedAt?.[type.id];
     if (apiStatus !== undefined) {
       const used = apiStatus === 'used';
-      const locked = apiStatus === 'not_open';
       states[type.id] = {
         used,
         usedAt: used ? usedAt : undefined,
-        locked,
-        hidden: locked,
+        locked: apiStatus === 'not_open',
+        hidden: false,
       };
       continue;
     }
@@ -81,7 +80,7 @@ export async function fetchCouponStates(reg: Registration): Promise<CouponStates
       used,
       usedAt: used ? new Date().toISOString() : undefined,
       locked,
-      hidden: locked,
+      hidden: false,
       opensAt: locked ? type.opensAt : undefined,
     };
   }
