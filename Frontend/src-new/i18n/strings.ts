@@ -39,7 +39,7 @@ export const STRINGS = {
   gidChecking: { th: 'กำลังตรวจสอบ…', en: 'Checking…' },
   gidEmpty: { th: 'กรุณากรอก GID', en: 'Please enter your GID.' },
   password: { th: 'รหัสยืนยัน', en: 'Verification code' },
-  passwordHint: { th: 'ตัวอักษร 5 ตัวแรกของชื่อภาษาอังกฤษ', en: 'The first 5 letters of your name in English' },
+  passwordHint: { th: 'ตัวอักษร 5 ตัวแรกของชื่อภาษาอังกฤษ (ตัวเล็กทั้งหมด)', en: 'The first 5 letters of your name in English (lower case)' },
   passwordEmpty: { th: 'กรุณากรอกรหัสผ่าน', en: 'Please enter your password.' },
   invalidCredentials: { th: 'GID หรือรหัสผ่านไม่ถูกต้อง', en: 'The GID or password is incorrect.' },
   gidNotFound: { th: 'ไม่พบข้อมูลของ GID นี้ กรุณาตรวจสอบอีกครั้ง', en: 'No record found for this GID. Please check and try again.' },
