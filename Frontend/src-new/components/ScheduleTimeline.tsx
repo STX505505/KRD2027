@@ -25,7 +25,7 @@ function Canvas() {
   const { t, language } = useLanguage();
   const buses = [
     { key: 'special', time: SPECIAL_OUTBOUND_BUS.time, label: language === 'en' ? SPECIAL_OUTBOUND_BUS.labelEn : SPECIAL_OUTBOUND_BUS.labelTh, wide: true },
-    ...OUTBOUND_ROUNDS.map((round, i) => ({ key: round.id, time: round.time, label: t('schedRound', { n: i + 1 }), wide: false })),
+    ...OUTBOUND_ROUNDS.filter((round) => !round.nextDay).map((round, i) => ({ key: round.id, time: round.time, label: t('schedRound', { n: i + 1 }), wide: false })),
   ];
   return (
     <div className="sched__canvas" style={{ width: CANVAS_W, paddingInline: PAD }}>

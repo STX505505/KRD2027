@@ -72,6 +72,11 @@ export interface BusRound {
   time: string;
   noteTh: string;
   noteEn: string;
+  /** Optional short date suffix shown alongside `time` (e.g. next-day rounds). */
+  dateTagTh?: string;
+  dateTagEn?: string;
+  /** Next-day rounds are excluded from the 14:00–22:00 event-day concert timeline. */
+  nextDay?: boolean;
 }
 
 export type Course = 'main' | 'side' | 'dessert';

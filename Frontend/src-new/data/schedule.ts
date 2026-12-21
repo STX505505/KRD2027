@@ -1,4 +1,4 @@
-import type { BusRound, PickupGroup, PickupSlot, ShiftCode } from './types';
+import type { BusRound, Lang, PickupGroup, PickupSlot, ShiftCode } from './types';
 
 export const NO_BUS_ROUND = 'no-bus';
 
@@ -16,7 +16,13 @@ export const OUTBOUND_ROUNDS: BusRound[] = [
   { id: 'out-1745', time: '17:45', noteTh: 'ได้สนุกกับวง Klear 15 นาที', noteEn: 'Enjoy 15 minutes with Klear' },
   { id: 'out-1930', time: '19:30', noteTh: 'ได้สนุกกับวง Klear จนจบ + สนุกกับจ๊ะ 30 นาที', noteEn: 'Enjoy Klear until the end + 30 minutes with Jah' },
   { id: 'out-2020', time: '20:20', noteTh: 'ได้ดู Klear และจ๊ะจนจบหากอยากดูวงระเบียงหน้าบ้าน หาที่พักหรือรถกลับเองนะจ๊ะ', noteEn: 'Open to everyone · full Klear and Jah sets\nWant to stay for the Rabiang Na Baan band? Please arrange your own ride or stay.' },
+  { id: 'out-0600', time: '06:00', dateTagTh: '20 ม.ค.', dateTagEn: '20 Jan', nextDay: true, noteTh: 'รอบเช้าวันที่ 20 ม.ค.', noteEn: 'Morning round – 20 Jan' },
 ];
+
+export function formatBusRoundTime(round: BusRound, lang: Lang = 'th'): string {
+  const tag = lang === 'en' ? round.dateTagEn : round.dateTagTh;
+  return tag ? `${round.time} (${tag})` : round.time;
+}
 
 /** Stage programme shown on the bus-rounds timeline. Times are local HH:mm on event day. */
 export interface EventShow {

@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { APP_CONFIG } from '../config/appConfig';
-import { INBOUND_ROUNDS, OUTBOUND_ROUNDS } from '../data/schedule';
+import { formatBusRoundTime, INBOUND_ROUNDS, OUTBOUND_ROUNDS } from '../data/schedule';
 import { useLanguage } from '../state/LanguageContext';
 import { MapViewer, type MapZone } from './MapViewer';
 
@@ -25,7 +25,7 @@ const LEGEND = [
 
 /** Parking layout map card (opens a full-screen viewer) + shuttle round times as chips. */
 export function TravelInfo() {
-  const { t } = useLanguage();
+  const { t, language } = useLanguage();
   const [viewer, setViewer] = useState<{ zone?: string } | null>(null);
   const img = APP_CONFIG.travelInfoImage;
 
@@ -77,7 +77,7 @@ export function TravelInfo() {
         ] as const).map(([dir, label, rounds]) => (
           <div key={dir} className={`tmap__route tmap__route--${dir}`}>
             <span className="tmap__route-label">{label}</span>
-            <ul>{rounds.map((r) => <li key={r.id}>{r.time}</li>)}</ul>
+            <ul>{rounds.map((r) => <li key={r.id}>{formatBusRoundTime(r, language)}</li>)}</ul>
           </div>
         ))}
       </div>

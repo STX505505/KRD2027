@@ -1,6 +1,6 @@
-import { INBOUND_ROUNDS, NO_BUS_ROUND, OUTBOUND_ROUNDS, pickupSlotById } from './schedule';
+import { formatBusRoundTime, INBOUND_ROUNDS, NO_BUS_ROUND, OUTBOUND_ROUNDS, pickupSlotById } from './schedule';
 import { routeById, stopById } from './busRoutes';
-import type { Registration, Vendor } from './types';
+import type { Lang, Registration, Vendor } from './types';
 import type { StringKey } from '../i18n/strings';
 
 export function findServingMenuName(snapshot: unknown, selectedId?: string): string | undefined {
@@ -58,7 +58,7 @@ export function findQuotaName(snapshot: unknown, selectedId?: string): string | 
   return undefined;
 }
 
-export function couponRows(reg: Registration, vendor: Vendor | null, t: (key: StringKey) => string): [string, string][] {
+export function couponRows(reg: Registration, vendor: Vendor | null, t: (key: StringKey) => string, lang: Lang = 'th'): [string, string][] {
   const selectedSet = vendor?.foodSets.find((item) => item.id === reg.foodSetId);
   const foodSetName = selectedSet?.name
     ?? reg.foodSetNameSnapshot
@@ -96,9 +96,11 @@ export function couponRows(reg: Registration, vendor: Vendor | null, t: (key: St
         [t('stop'), stopById(route, reg.stopId)?.name ?? '—'],
       );
     }
+    const inboundRound = INBOUND_ROUNDS.find((round) => round.id === reg.inboundId);
+    const outboundRound = OUTBOUND_ROUNDS.find((round) => round.id === reg.outboundId);
     rows.push(
-      [t('inbound'), reg.inboundId === NO_BUS_ROUND ? t('noInboundBus') : INBOUND_ROUNDS.find((round) => round.id === reg.inboundId)?.time ?? '—'],
-      [t('outbound'), reg.outboundId === NO_BUS_ROUND ? t('noOutboundBus') : OUTBOUND_ROUNDS.find((round) => round.id === reg.outboundId)?.time ?? '—'],
+      [t('inbound'), reg.inboundId === NO_BUS_ROUND ? t('noInboundBus') : inboundRound ? formatBusRoundTime(inboundRound, lang) : '—'],
+      [t('outbound'), reg.outboundId === NO_BUS_ROUND ? t('noOutboundBus') : outboundRound ? formatBusRoundTime(outboundRound, lang) : '—'],
     );
   }
   return rows;

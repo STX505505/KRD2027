@@ -75,7 +75,7 @@ export default function MyCouponPage() {
   const token = String(reg.reservationId ?? reg.qrToken ?? '');
   const qrValue = couponQrPayload(reg, vendor);
   const qrLogo = reg.vendorId === 'rising' ? risingLogo : reg.vendorId === 'zettabyte' ? beyondLogo : undefined;
-  const rows = couponRows(reg, vendor, t);
+  const rows = couponRows(reg, vendor, t, language);
 
   const coupons: WalletCoupon[] = states
     ? COUPON_TYPES

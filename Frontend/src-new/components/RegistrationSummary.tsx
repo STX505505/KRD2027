@@ -1,6 +1,6 @@
 import { useEffect, useState, type ReactNode } from 'react';
 import { applyServingQuotas, getServingRoundQuotas, getVendors } from '../data/api';
-import { INBOUND_ROUNDS, NO_BUS_ROUND, OUTBOUND_ROUNDS, pickupSlotById } from '../data/schedule';
+import { formatBusRoundTime, INBOUND_ROUNDS, NO_BUS_ROUND, OUTBOUND_ROUNDS, pickupSlotById } from '../data/schedule';
 import { routeById, stopById } from '../data/busRoutes';
 import { findQuotaName, findServingMenuName } from '../data/couponRows';
 import { useReg } from '../state/RegistrationContext';
@@ -78,7 +78,7 @@ export function RegistrationSummary({ readOnly = false, showEmployee = true }: {
   const round = (list: typeof INBOUND_ROUNDS, id: string | undefined, noBusLabel: 'noInboundBus' | 'noOutboundBus') => {
     if (id === NO_BUS_ROUND) return t(noBusLabel);
     const selected = list.find((r) => r.id === id);
-    return selected ? `${selected.time} · ${(language === 'th' ? selected.noteTh : selected.noteEn).split('\n')[0]}` : '—';
+    return selected ? `${formatBusRoundTime(selected, language)} · ${(language === 'th' ? selected.noteTh : selected.noteEn).split('\n')[0]}` : '—';
   };
   return (
     <div className="stack registration-summary">

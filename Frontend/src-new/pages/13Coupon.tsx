@@ -35,7 +35,7 @@ export default function CouponPage() {
   const code = String(reg.reservationId ?? reg.couponCode ?? '');
   const qrValue = couponQrPayload(reg, vendor);
   const qrLogo = reg.vendorId === 'rising' ? risingLogo : reg.vendorId === 'zettabyte' ? beyondLogo : undefined;
-  const rows = couponRows(reg, vendor, t);
+  const rows = couponRows(reg, vendor, t, language);
   const eventLine = `${EVENT.name} · ${language === 'en' ? EVENT.date : EVENT.dateTh} · ${EVENT.venue}`;
 
   async function save() {

@@ -2,7 +2,7 @@ import { Screen } from '../components/Screen';
 import { PrimaryButton, GhostButton } from '../components/Buttons';
 import { OptionList } from '../components/OptionList';
 import { ScheduleTimeline } from '../components/ScheduleTimeline';
-import { INBOUND_ROUNDS, NO_BUS_ROUND, OUTBOUND_ROUNDS } from '../data/schedule';
+import { formatBusRoundTime, INBOUND_ROUNDS, NO_BUS_ROUND, OUTBOUND_ROUNDS } from '../data/schedule';
 import { useReg } from '../state/RegistrationContext';
 import { useLanguage } from '../state/LanguageContext';
 import type { BusRound } from '../data/types';
@@ -12,7 +12,7 @@ export default function BusRoundsPage() {
   const { t, language } = useLanguage();
   const asOptions = (rounds: BusRound[], noBusLabel: string) => [...rounds.map((round) => ({
     id: round.id,
-    label: round.time,
+    label: formatBusRoundTime(round, language),
     sub: language === 'th' ? round.noteTh : round.noteEn,
   })), { id: NO_BUS_ROUND, label: noBusLabel }];
   const ready = !!reg.inboundId && !!reg.outboundId;
